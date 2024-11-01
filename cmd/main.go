@@ -1,28 +1,23 @@
 package main
 
 import (
-	"database/sql"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
-
+	"github.com/aw1cks/pastebin/internal/database"
 	"github.com/aw1cks/pastebin/internal/web"
 )
 
 func main() {
-	db, err := sql.Open("pgx", os.Getenv("PASTEBIN_DB"))
+	db, err := database.Database{
+		ConnectionString: os.Getenv("PASTEBIN_DB"),
+	}.Connect()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Unable to connect to database: %v\n", err)
-		os.Exit(1)
+		log.Fatalf("Unable to connect to database: %+v\n", err)
 	}
-	defer db.Close()
 
-	if err := db.Ping(); err != nil {
-		log.Fatal(err)
-	}
+	defer db.Close()
 
 	handler := web.NewHandler(db)
 	http.HandleFunc("/paste/", handler.PasteCreate)
