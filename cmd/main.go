@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/gorilla/mux"
+
 	"github.com/aw1cks/pastebin/internal/database"
 	"github.com/aw1cks/pastebin/internal/web"
 )
@@ -19,7 +21,10 @@ func main() {
 
 	defer db.Close()
 
+	router := mux.NewRouter()
 	handler := web.NewHandler(db)
-	http.HandleFunc("/paste/", handler.PasteCreate)
-	http.ListenAndServe("127.0.0.1:8080", nil)
+
+	router.HandleFunc("/paste/{filename}", handler.PasteCreatePUT).Methods("PUT")
+
+	http.ListenAndServe("127.0.0.1:8080", router)
 }

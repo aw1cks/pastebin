@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/gorilla/mux"
+
 	"github.com/aw1cks/pastebin/internal/database"
 )
 
@@ -77,18 +79,17 @@ func extractClientIP(r *http.Request) (netip.Addr, error) {
 	return netip.ParseAddr(host)
 }
 
-func (h *Handler) PasteCreate(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
+func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
+	params := mux.Vars(r)
 
 	sourceIp, _ := extractClientIP(r)
-	filename := r.URL.Path[len("/paste/"):]
-	if filename == "" {
+
+	filename, ok := params["filename"]
+	if !ok {
 		http.Error(w, "Item ID required", http.StatusBadRequest)
 		return
 	}
+
 	mimeType := getMimeType(filename)
 
 	bytedata, _ := io.ReadAll(r.Body)
@@ -102,6 +103,7 @@ func (h *Handler) PasteCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	paste.Create(context.TODO(), h.db)
+	w.Write([]byte(paste.Id.String()))
 }
 
 func PasteRead() error {
