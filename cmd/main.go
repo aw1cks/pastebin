@@ -25,6 +25,9 @@ func main() {
 	handler := web.NewHandler(db)
 
 	router.HandleFunc("/paste/{filename}", handler.PasteCreatePUT).Methods("PUT")
+	router.HandleFunc("/paste/{id}", handler.PasteRead).Methods("GET")
+	router.HandleFunc("/paste/{id}", handler.PasteUpdate).Methods("PATCH")
+	router.HandleFunc("/paste/{id}", handler.PasteDelete).Methods("DELETE")
 
 	http.ListenAndServe("127.0.0.1:8080", router)
 }

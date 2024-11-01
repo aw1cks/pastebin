@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"io"
 	"mime"
 	"net"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 
 	"github.com/aw1cks/pastebin/internal/database"
@@ -79,6 +81,17 @@ func extractClientIP(r *http.Request) (netip.Addr, error) {
 	return netip.ParseAddr(host)
 }
 
+func getPasteId(r *http.Request) (string, error) {
+	params := mux.Vars(r)
+
+	id, ok := params["id"]
+	if ok {
+		return id, nil
+	}
+
+	return "", errors.New("Paste ID required")
+}
+
 func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 	params := mux.Vars(r)
 
@@ -86,7 +99,7 @@ func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 
 	filename, ok := params["filename"]
 	if !ok {
-		http.Error(w, "Item ID required", http.StatusBadRequest)
+		http.Error(w, "Paste filename required", http.StatusBadRequest)
 		return
 	}
 
@@ -103,17 +116,54 @@ func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 	}
 
 	paste.Create(context.TODO(), h.db)
-	w.Write([]byte(paste.Id.String()))
+	w.Write([]byte(paste.Id.String() + "\n"))
 }
 
-func PasteRead() error {
-	return nil
+func (h *Handler) PasteRead(w http.ResponseWriter, r *http.Request) {
+	id, err := getPasteId(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	uuid, err := uuid.Parse(id)
+	if err != nil {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+	paste := database.Paste{Id: uuid}
+
+	err = paste.Read(context.TODO(), h.db)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	}
+
+	w.Write([]byte(paste.Content))
 }
 
-func PasteUpdate() error {
-	return nil
+func (h *Handler) PasteUpdate(w http.ResponseWriter, r *http.Request) {
+	http.Error(w, "Pastes cannot be updated in-place", http.StatusMethodNotAllowed)
 }
 
-func PasteDelete() error {
-	return nil
+func (h *Handler) PasteDelete(w http.ResponseWriter, r *http.Request) {
+	id, err := getPasteId(r)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	uuid, err := uuid.Parse(id)
+	if err != nil {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
+	paste := database.Paste{Id: uuid}
+	err = paste.Delete(context.TODO(), h.db)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Write([]byte("OK\n"))
 }
