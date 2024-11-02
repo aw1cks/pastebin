@@ -46,7 +46,13 @@ func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 		Content:  content,
 	}
 
-	paste.Create(context.TODO(), h.db)
+	err := paste.Create(context.TODO(), h.db)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte(paste.Id.String() + "\n"))
 }
 
@@ -66,14 +72,14 @@ func (h *Handler) PasteRead(w http.ResponseWriter, r *http.Request) {
 
 	err = paste.Read(context.TODO(), h.db)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusNotFound)
 	}
 
 	w.Write([]byte(paste.Content))
 }
 
 func (h *Handler) PasteUpdate(w http.ResponseWriter, r *http.Request) {
-	http.Error(w, "Pastes cannot be updated in-place", http.StatusMethodNotAllowed)
+	http.Error(w, "Pastes cannot be updated in-place", http.StatusNotImplemented)
 }
 
 func (h *Handler) PasteDelete(w http.ResponseWriter, r *http.Request) {
@@ -92,9 +98,10 @@ func (h *Handler) PasteDelete(w http.ResponseWriter, r *http.Request) {
 	paste := database.Paste{Id: uuid}
 	err = paste.Delete(context.TODO(), h.db)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
 
+	w.WriteHeader(http.StatusNoContent)
 	w.Write([]byte("OK\n"))
 }
