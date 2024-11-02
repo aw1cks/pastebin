@@ -13,6 +13,10 @@ import (
 	"github.com/aw1cks/pastebin/internal/database"
 )
 
+const maxFilename = 512
+const maxFileSize = 32 << 20 // 32MB
+const maxBodySize = maxFilename + maxFileSize
+
 func getPasteId(r *http.Request) (string, error) {
 	params := mux.Vars(r)
 
@@ -25,10 +29,6 @@ func getPasteId(r *http.Request) (string, error) {
 }
 
 func (h *Handler) PasteCreatePOST(w http.ResponseWriter, r *http.Request) {
-	const maxFilename = 512
-	const maxFileSize = 32 << 20 // 32MB
-	const maxBodySize = maxFilename + maxFileSize
-
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodySize)
 
 	err := r.ParseMultipartForm(maxFileSize)
@@ -81,6 +81,8 @@ func (h *Handler) PasteCreatePOST(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFileSize)
+
 	params := mux.Vars(r)
 
 	sourceIp, _ := extractClientIP(r)
@@ -93,8 +95,13 @@ func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 
 	mimeType := getMimeType(filename)
 
-	bytedata, _ := io.ReadAll(r.Body)
-	content := string(bytedata)
+	buf := new(bytes.Buffer)
+	_, err := io.Copy(buf, r.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	content := buf.String()
 
 	paste := database.Paste{
 		Title:    filename,
@@ -103,7 +110,7 @@ func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 		Content:  content,
 	}
 
-	err := paste.Create(context.TODO(), h.db)
+	err = paste.Create(context.TODO(), h.db)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
