@@ -143,6 +143,7 @@ func (h *Handler) PasteRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) PasteUpdate(w http.ResponseWriter, r *http.Request) {
+	// TODO: implement PATCH functionality?
 	http.Error(w, "Pastes cannot be updated in-place", http.StatusNotImplemented)
 }
 
@@ -167,5 +168,4 @@ func (h *Handler) PasteDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-	w.Write([]byte("OK\n"))
 }
