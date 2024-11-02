@@ -24,10 +24,11 @@ func main() {
 	router := mux.NewRouter()
 	handler := web.NewHandler(db)
 
-	router.HandleFunc("/paste/{filename}", handler.PasteCreatePUT).Methods("PUT")
-	router.HandleFunc("/paste/{id}", handler.PasteRead).Methods("GET")
-	router.HandleFunc("/paste/{id}", handler.PasteUpdate).Methods("PATCH")
-	router.HandleFunc("/paste/{id}", handler.PasteDelete).Methods("DELETE")
+	router.HandleFunc("/paste", handler.PasteCreatePOST).Methods(http.MethodPost)
+	router.HandleFunc("/paste/{filename}", handler.PasteCreatePUT).Methods(http.MethodPut)
+	router.HandleFunc("/paste/{id}", handler.PasteRead).Methods(http.MethodGet)
+	router.HandleFunc("/paste/{id}", handler.PasteUpdate).Methods(http.MethodPatch)
+	router.HandleFunc("/paste/{id}", handler.PasteDelete).Methods(http.MethodDelete)
 
 	http.ListenAndServe("127.0.0.1:8080", router)
 }

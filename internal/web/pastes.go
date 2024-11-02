@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -21,6 +22,62 @@ func getPasteId(r *http.Request) (string, error) {
 	}
 
 	return "", errors.New("Paste ID required")
+}
+
+func (h *Handler) PasteCreatePOST(w http.ResponseWriter, r *http.Request) {
+	const maxFilename = 512
+	const maxFileSize = 32 << 20 // 32MB
+	const maxBodySize = maxFilename + maxFileSize
+
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodySize)
+
+	err := r.ParseMultipartForm(maxFileSize)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer file.Close()
+
+	buf := new(bytes.Buffer)
+	_, err = io.Copy(buf, file)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	content := buf.String()
+
+	title := r.FormValue("title")
+	if title == "" {
+		title = header.Filename
+	}
+
+	mimeType := r.FormValue("mime-type")
+	if mimeType == "" {
+		mimeType = getMimeType(title)
+	}
+
+	sourceIp, _ := extractClientIP(r)
+	paste := database.Paste{
+		Title:    title,
+		MimeType: mimeType,
+		SourceIp: sourceIp,
+		Content:  content,
+	}
+
+	err = paste.Create(context.TODO(), h.db)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+	w.Write([]byte(paste.Id.String() + "\n"))
 }
 
 func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
