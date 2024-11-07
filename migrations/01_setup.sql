@@ -1,0 +1,4 @@
+-- TODO:
+-- - mechanism to delete old entries
+--     - probably a TRIGGER
+-- - set last updated field, for when we implement PATCH functionality

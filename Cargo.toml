@@ -1,0 +1,80 @@
+[package]
+name = "pastebin"
+authors = [
+  "Alex Wicks <alex@awicks.io>"
+]
+version = "0.1.0"
+edition = "2021"
+
+# Error handling
+[dependencies.thiserror]
+version = "1.0.68"
+
+# Argument parsing
+[dependencies.clap]
+version = "4.5.20"
+features = [
+  "derive",
+  "env",
+]
+
+# DB queries
+[dependencies.sqlx]
+version = "0.8.2"
+features = [
+  "chrono", # datetime
+  "ipnetwork",
+  "macros", # compile-time checked queries
+  "migrate",
+  "postgres",
+  "runtime-tokio",
+  "tls-rustls-aws-lc-rs",
+  "uuid",
+]
+
+[dependencies.chrono]
+version = "0.4.38"
+
+[dependencies.ipnetwork]
+version = "0.20.0"
+
+[dependencies.uuid]
+version = "1.11.0"
+features = [
+  "serde",
+]
+
+# HTTP framework & dependencies
+[ dependencies.futures ]
+version = "0.3.31"
+
+[dependencies.tokio]
+version = "1.41.0"
+features = [
+  "macros",
+  "rt-multi-thread",
+  "signal",
+]
+
+[dependencies.serde]
+version = "1.0.214"
+features = [
+  "derive",
+]
+
+[dependencies.axum]
+version = "0.7.7"
+features = [
+  "http2",
+  "multipart",
+]
+
+[dependencies.axum_typed_multipart]
+version = "0.13.1"
+
+# Templating
+[dependencies.minijinja]
+version = "2.4.0"
+
+[dependencies.template-fragments]
+version = "0.2.0"
