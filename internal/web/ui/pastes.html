@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Title }}</title>
+    <link rel="stylesheet" href="vendor/prism.css">
+    <link rel="stylesheet" href="vendor/prism-laserwave.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="line-numbers">
+    <script src="vendor/prism.js"></script>
+    <div class="code-container">
+<pre><code id="code-display>" class="lang-rust">// use chrono::NaiveDateTime;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use ipnetwork::IpNetwork;
+use uuid::Uuid;
+
+#[derive(Deserialize, Serialize)]
+pub(crate) struct Paste {
+    paste_id: Uuid,
+
+    title: String,
+    mime_type: String,
+    source_ip: IpNetwork,
+    request_id: Uuid,
+
+    // created_at: NaiveDateTime,
+    // updated_at: NaiveDateTime,
+
+    content: String,
+}
+
+pub(crate) struct CreatePaste {
+    title: String,
+    mime_type: String,
+    source_ip: IpNetwork,
+    request_id: Uuid,
+
+    content: String,
+}
+
+pub(crate) struct UpdatePaste {
+    paste_id: Uuid,
+
+    mime_type: String,
+    source_ip: IpNetwork,
+    request_id: Uuuid,
+
+    content: String,
+}
+
+pub(crate) struct PasteRepository {
+    pool: PgPool,
+}
+
+impl PasteRepository {
+    pub(crate) new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    pub(crate) async fn create_paste(&self, paste: CreatePaste) -> Paste {
+        // TODO: timestamps
+        let result = sqlx::query_as!(
+            Paste,
+            r#"
+            INSERT INTO paste (title, mime_type, source_ip, request_id, content)
+            VALUES($1, $2, $3, $4, $5)
+            RETURNING paste_id, title, mime_type, source_ip, request_id, content
+            "#,
+            paste.title,
+            paste.mime_type,
+            paste.source_ip,
+            paste.request_id,
+            paste.content
+        )
+        .fetch_one(&self.pool)
+        .await.unwrap();
+
+        result
+    }
+
+    pub(crate) async fn read_paste(&self, paste: Uuid) -> Paste {
+        let result = sqlx::query_as!(
+            Paste,
+            r#"
+            SELECT
+                paste_id,
+                title,
+                mime_type,
+                source_ip,
+                request_id,
+                content
+            FROM paste
+            WHERE paste_id = $1
+            "#,
+            paste
+        )
+        .fetch_one(&self.pool)
+        .await.unwrap();
+
+        result
+    }
+
+    pub(crate) async fn list_pastes(&self) -> Vec<Paste> {
+        let results = sqlx::query_as!(
+            Paste,
+            r#"
+            SELECT
+                paste_id,
+                title,
+                mime_type,
+                source_ip,
+                request_id,
+                content
+            FROM paste
+            ORDER BY pk;
+            "#
+        )
+        .fetch_all(&self.pool)
+        .await.unwrap();
+
+        results
+    }
+
+    pub(crate) async fn update_paste(&self, paste: UpdatePaste) -> Paste {
+        // TODO:
+        //  - timestamps
+        //  - allow updating subset of fields
+        let result = sqlx::query_as!(
+            Paste,
+            r#"
+            UPDATE paste
+            SET
+                title = $2,
+                mime_type = $3,
+                source_ip = $4,
+                request_id = $5,
+                content = $6
+            WHERE
+                paste_id = $1
+            RETURNING paste_id, title, mime_type, source_ip, request_id, content
+            "#,
+            paste.paste_id,
+            paste.title,
+            paste.mime_type,
+            paste.source_ip,
+            paste.request_id,
+            paste.content,
+        )
+        .fetch_one(&self.pool)
+        .await.unwrap();
+
+        result
+    }
+
+    pub(crate) async fn delete_paste(&self, paste: Uuid) -> bool {
+        let result = sqlx::query!(
+            r#"
+            DELETE FROM paste
+            WHERE paste_id = $1
+            "#,
+            paste
+        )
+        .execute(&self.pool)
+        .await.unwrap();
+
+        // TODO: replace this ugliness with a proper error
+        result.rows_affected > 0
+    }
+}</code></pre>
+    </div>
+</body>
+</html>

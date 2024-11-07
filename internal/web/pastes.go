@@ -59,7 +59,13 @@ func (h *Handler) PasteCreatePOST(w http.ResponseWriter, r *http.Request) {
 
 	mimeType := r.FormValue("mime-type")
 	if mimeType == "" {
-		mimeType = getMimeType(title)
+		mimeType, err = getMimeType(title)
+	} else {
+		mimeType, err = validateMimeType(mimeType)
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
 	}
 
 	sourceIp, _ := extractClientIP(r)
@@ -93,10 +99,14 @@ func (h *Handler) PasteCreatePUT(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	mimeType := getMimeType(filename)
+	mimeType, err := getMimeType(filename)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
 	buf := new(bytes.Buffer)
-	_, err := io.Copy(buf, r.Body)
+	_, err = io.Copy(buf, r.Body)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

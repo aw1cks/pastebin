@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"database/sql"
 	"mime"
 	"net"
@@ -20,41 +21,39 @@ func NewHandler(db *sql.DB) *Handler {
 	}
 }
 
-func getMimeType(filename string) string {
-	// Get extension and convert to lowercase
-	ext := strings.ToLower(filepath.Ext(filename))
+// Fallback for common types that might not be in the mime package
+var commonMimeTypes = map[string]string{
+	".txt":  "text/plain",
+	".csv":  "text/csv",
+	".json": "application/json",
+}
 
-	// First try the standard mime package
-	mimeType := mime.TypeByExtension(ext)
-	if mimeType != "" {
-		return mimeType
+func validateMimeType(mimeType string) (string, error) {
+	var err error
+	typeWithEncoding := mime.FormatMediaType(mimeType, map[string]string{"charset": "utf-8"})
+	if typeWithEncoding == "" {
+		err = errors.New("Invalid MIME type")
+	}
+	// TODO: whitelist types
+	// also consider https://github.com/gabriel-vasile/mimetype
+
+	return typeWithEncoding, err
+}
+
+func getMimeType(filename string) (string, error) {
+	extension := strings.ToLower(filepath.Ext(filename))
+	mimeType := mime.TypeByExtension(extension)
+
+	// See if we can match against our fallback
+	if mimeType == "" {
+		mimeType = commonMimeTypes[extension]	
+	}
+	// If we still didn't get a match, fallback to binary
+	if mimeType == "" {
+		mimeType = "application/octet-stream"
 	}
 
-	// Fallback for common types that might not be in the mime package
-	commonTypes := map[string]string{
-		".txt":  "text/plain",
-		".csv":  "text/csv",
-		".json": "application/json",
-		".pdf":  "application/pdf",
-		".jpg":  "image/jpeg",
-		".jpeg": "image/jpeg",
-		".png":  "image/png",
-		".gif":  "image/gif",
-		".svg":  "image/svg+xml",
-		".mp4":  "video/mp4",
-		".mp3":  "audio/mpeg",
-		".wav":  "audio/wav",
-		".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-		".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-		".zip":  "application/zip",
-	}
-
-	if mimeType, ok := commonTypes[ext]; ok {
-		return mimeType
-	}
-
-	// Default to binary if type cannot be determined
-	return "application/octet-stream"
+	return validateMimeType(mimeType)
 }
 
 // extractClientIP gets the client's IP address from various headers and converts it to netip.Addr

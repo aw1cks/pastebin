@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Title }}</title>
+    <link rel="stylesheet" href="{{ .VendorPath }}/prism.css">
+    <link rel="stylesheet" href="{{ .VendorPath }}/prism-laserwave.css">
+    <link rel="stylesheet" href="{{ .VendorPath }}/style.css">
+</head>
+<body class="line-numbers">
+    <script src="{{ .VendorPath }}/prism.js"></script>
+    <div class="code-container">
+<pre><code id="code-display>" class="{{ class }}">{{ .Content }}</code></pre>
+    </div>
+</body>
+</html>
