@@ -4,7 +4,7 @@ pub(crate) mod paste;
 use axum::{
     http::StatusCode,
     Router,
-    routing::{get, post, put},
+    routing::{delete, get, post, put},
 };
 use paste::PasteRepository;
 use sqlx::postgres::PgPoolOptions;
@@ -28,7 +28,12 @@ pub async fn serve() {
     let app = Router::new()
         .route("/", get(root))
         .route("/paste", post(paste::create_paste_post))
-        .route("/paste/:paste", put(paste::create_paste_put).get(paste::read_paste))
+        .route(
+            "/paste/:paste", 
+            put(paste::create_paste_put)
+                .get(paste::read_paste)
+                .delete(paste::delete_paste)
+        )
         .with_state(state)
     ;
 

@@ -11,7 +11,7 @@ use axum::{
 };
 // use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
-use std::net::{IpAddr, SocketAddr};
+use std::{net::{IpAddr, SocketAddr}, str::FromStr};
 use sqlx::PgPool;
 use ipnetwork::IpNetwork;
 use uuid::Uuid;
@@ -218,4 +218,15 @@ pub(crate) async fn read_paste(
     let paste = state.read_paste(id).await.unwrap();
 
     (StatusCode::OK, Json(paste))
+}
+
+#[axum_macros::debug_handler]
+pub async fn delete_paste(
+    State(state): State<PasteRepository>,
+    Path(paste): Path<String>,
+) -> StatusCode {
+    let paste_id = Uuid::from_str(&paste).unwrap();
+    state.delete_paste(paste_id).await.unwrap();
+
+    StatusCode::NO_CONTENT
 }
