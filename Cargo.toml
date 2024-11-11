@@ -18,6 +18,10 @@ features = [
   "env",
 ]
 
+# MIME detection
+[dependencies.infer]
+version = "0.16.0"
+
 # DB queries
 [dependencies.sqlx]
 version = "0.8.2"
@@ -42,6 +46,7 @@ version = "0.20.0"
 version = "1.11.0"
 features = [
   "serde",
+  "v4",
 ]
 
 # HTTP framework & dependencies
@@ -68,6 +73,8 @@ features = [
   "http2",
   "multipart",
 ]
+[dependencies.axum-macros]
+version = "0.4.2"
 
 [dependencies.axum_typed_multipart]
 version = "0.13.1"
