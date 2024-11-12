@@ -7,4 +7,7 @@ pub(crate) enum DatabaseError {
 
     #[error("Entry not found")]
     NotFound,
+
+    #[error("No fields to update")]
+    NullUpdate,
 }

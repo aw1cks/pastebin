@@ -1,10 +1,12 @@
 pub(crate) mod error;
+pub(crate) mod mime;
 pub(crate) mod paste;
+pub(crate) mod prism;
 
 use axum::{
     http::StatusCode,
     Router,
-    routing::{delete, get, post, put},
+    routing::{delete, get, patch, post, put},
 };
 use paste::PasteRepository;
 use sqlx::postgres::PgPoolOptions;
@@ -31,6 +33,7 @@ pub async fn serve() {
         .route(
             "/paste/:paste", 
             put(paste::create_paste_put)
+                .patch(paste::update_paste)
                 .get(paste::read_paste)
                 .delete(paste::delete_paste)
         )

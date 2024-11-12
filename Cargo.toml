@@ -18,9 +18,12 @@ features = [
   "env",
 ]
 
-# MIME detection
-[dependencies.infer]
-version = "0.16.0"
+# Static HashMap
+[dependencies.phf]
+version = "0.11.2"
+features = [
+  "macros",
+]
 
 # DB queries
 [dependencies.sqlx]

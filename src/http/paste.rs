@@ -12,11 +12,11 @@ use axum::{
 // use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 use std::{net::{IpAddr, SocketAddr}, str::FromStr};
-use sqlx::PgPool;
+use sqlx::{FromRow, PgPool};
 use ipnetwork::IpNetwork;
 use uuid::Uuid;
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, FromRow, Deserialize, Serialize)]
 pub(crate) struct Paste {
     paste_id: Uuid,
 
@@ -41,14 +41,10 @@ pub(crate) struct CreatePaste {
 
 #[derive(Deserialize)]
 pub(crate) struct UpdatePaste {
-    paste_id: Uuid,
+    title: Option<String>,
+    mime_type: Option<String>,
 
-    title: String,
-    mime_type: String,
-    source_ip: IpNetwork,
-    request_id: Uuid,
-
-    content: String,
+    content: Option<String>,
 }
 
 #[derive(Clone)]
@@ -129,31 +125,49 @@ impl PasteRepository {
         Ok(results)
     }
 
-    pub(crate) async fn update_paste(&self, paste: UpdatePaste) -> Result<Paste, DatabaseError> {
-        // TODO:
-        //  - timestamps
-        //  - allow updating subset of fields
-        let result = sqlx::query_as!(
-            Paste,
-            r#"
-            UPDATE paste
-            SET
-                title = $2,
-                mime_type = $3,
-                source_ip = $4,
-                request_id = $5,
-                content = $6
-            WHERE
-                paste_id = $1
-            RETURNING paste_id, title, mime_type, source_ip, request_id, content
-            "#,
-            paste.paste_id,
-            paste.title,
-            paste.mime_type,
-            paste.source_ip,
-            paste.request_id,
-            paste.content,
-        )
+    pub(crate) async fn update_paste(&self, id: Uuid, paste: UpdatePaste, addr: SocketAddr, request_id: Uuid) -> Result<Paste, DatabaseError> {
+        // TODO: timestamps
+        let source_ip = match addr.ip() {
+            IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32).unwrap(),
+            IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128).unwrap(),
+        };
+
+        let mut query_builder = sqlx::QueryBuilder::new("UPDATE paste SET");
+        let mut fields_updated = 0;
+        if let Some(title) = paste.title {
+            query_builder.push(" title = ");
+            query_builder.push_bind(title);
+            query_builder.push(",");
+            fields_updated += 1;
+        }
+        if let Some(mime_type) = paste.mime_type {
+            query_builder.push(" mime_type = ");
+            query_builder.push_bind(mime_type);
+            query_builder.push(",");
+            fields_updated += 1;
+        }
+        if let Some(content) = paste.content {
+            query_builder.push(" content = ");
+            query_builder.push_bind(content);
+            query_builder.push(",");
+            fields_updated += 1;
+        }
+        if fields_updated == 0 {
+            return Err(DatabaseError::NullUpdate);
+        }
+
+        query_builder.push(" source_ip = ");
+        query_builder.push_bind(source_ip);
+            query_builder.push(",");
+        query_builder.push(" request_id = ");
+        query_builder.push_bind(request_id);
+
+
+        query_builder.push(" WHERE paste_id = ");
+        query_builder.push_bind(id);
+        query_builder.push(" RETURNING paste_id, title, mime_type, source_ip, request_id, content");
+
+        let result = query_builder.build_query_as::<Paste>()
         .fetch_one(&self.pool)
         .await.unwrap();
 
@@ -195,12 +209,15 @@ pub(crate) async fn create_paste_put(
     State(state): State<PasteRepository>,
 
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    Path(filename): Path<String>,
+    Path(title): Path<String>,
     content: String,
 ) -> (StatusCode, Json<Paste>) {
+    let file_extension = std::path::Path::new(&title).extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    let mime_type = crate::http::mime::FILE_EXTENSION_MIME_TYPE.get(&file_extension).unwrap_or(&"text/plain").to_string();
+
     let new_paste = CreatePaste {
-        title: filename,
-        mime_type: "text/x-python; charset=utf-8".to_owned(), // TODO: mime detection
+        title,
+        mime_type,
 
         content,
     };
@@ -218,6 +235,19 @@ pub(crate) async fn read_paste(
     let paste = state.read_paste(id).await.unwrap();
 
     (StatusCode::OK, Json(paste))
+}
+
+#[axum_macros::debug_handler]
+pub(crate) async fn update_paste(
+    State(state): State<PasteRepository>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Path(paste_id): Path<String>,
+    Json(payload): Json<UpdatePaste>,
+) -> (StatusCode, Json<Paste>) {
+    let id = Uuid::parse_str(&paste_id).unwrap();
+    let paste = state.update_paste(id, payload, addr, Uuid::new_v4()).await.unwrap();
+
+    (StatusCode::NO_CONTENT, Json(paste))
 }
 
 #[axum_macros::debug_handler]
