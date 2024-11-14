@@ -8,8 +8,10 @@ use axum::{
     },
     http::StatusCode,
     Json,
+    response::Html,
 };
 // use chrono::NaiveDateTime;
+use minijinja::{Environment, context};
 use serde::{Deserialize, Serialize};
 use std::{net::{IpAddr, SocketAddr}, str::FromStr};
 use sqlx::{FromRow, PgPool};
@@ -230,11 +232,25 @@ pub(crate) async fn create_paste_put(
 pub(crate) async fn read_paste(
     State(state): State<PasteRepository>,
     Path(paste_id): Path<String>,
-) -> (StatusCode, Json<Paste>) {
+) -> (StatusCode, Html<String>) {
     let id = Uuid::parse_str(&paste_id).unwrap();
     let paste = state.read_paste(id).await.unwrap();
 
-    (StatusCode::OK, Json(paste))
+    // WTF is this ugliness... TODO: make this API cleaner
+    let lang = crate::http::prism::PrismLanguage::css_class(crate::http::prism::MIME_PRISM_LANGUAGE.get(&paste.mime_type).unwrap()).await;
+
+    let mut env = Environment::new();
+    env.add_template("index", include_str!("templates/paste.html.jinja")).unwrap();
+    let tmpl = env.get_template("index").unwrap();
+
+    let resp = tmpl.render(context!(
+        assets => "http://127.0.0.1:8080",
+        title => paste.title,
+        content => paste.content,
+        lang => lang,
+    )).unwrap();
+
+    (StatusCode::OK, Html(resp))
 }
 
 #[axum_macros::debug_handler]

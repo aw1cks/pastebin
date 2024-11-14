@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ assets }}/vendor/prism.css">
+    <link rel="stylesheet" href="{{ assets }}/vendor/prism-laserwave.css">
+    <link rel="stylesheet" href="{{ assets }}/style.css">
+</head>
+<body class="line-numbers">
+    <script src="{{ assets }}/vendor/prism.js"></script>
+{#-
+  We probably want a header bar with some basic stuff:
+    1. Copy link to clipboard
+    2. Download button
+      a. This should preserve the original filename (i.e. the title)
+    3. Highlighting language override?
+#}
+{#-
+    <div class="header">
+    </div>
+#}
+    <div class="code-container">
+{#-
+  Note how this <pre> is not indented & has no extra whitespace,
+  this is to prevent adding extra whitespace to the output.
+#}
+<pre><code id="code-display" {% if lang %}class="lang-{{ lang }}"{% endif %}>{{ content }}</code></pre>
+    </div>
+</body>
+</html>

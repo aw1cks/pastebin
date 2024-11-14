@@ -6,13 +6,14 @@ pub(crate) mod prism;
 use axum::{
     http::StatusCode,
     Router,
-    routing::{delete, get, patch, post, put},
+    routing::{delete, get, get_service, patch, post, put},
 };
 use paste::PasteRepository;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::net::{Ipv4Addr, SocketAddr};
 use tokio::net::TcpListener;
+use tower_http::services::ServeDir;
 
 async fn root() -> (StatusCode, &'static str) {
     (StatusCode::NOT_FOUND, "404 not found\n")
@@ -38,6 +39,7 @@ pub async fn serve() {
                 .delete(paste::delete_paste)
         )
         .with_state(state)
+        .fallback(get_service(ServeDir::new("./assets")))
     ;
 
     let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, 8080));
