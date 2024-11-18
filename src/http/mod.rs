@@ -30,7 +30,7 @@ pub async fn serve() {
 
     let app = Router::new()
         .route("/", get(root))
-        .route("/paste", post(paste::create_paste_post))
+        .route("/paste", get(paste::list_pastes).post(paste::create_paste_post))
         .route(
             "/paste/:paste", 
             put(paste::create_paste_put)

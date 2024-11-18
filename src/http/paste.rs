@@ -171,7 +171,7 @@ impl PasteRepository {
 
         let result = query_builder.build_query_as::<Paste>()
         .fetch_one(&self.pool)
-        .await.unwrap();
+        .await?;
 
         Ok(result)
     }
@@ -200,10 +200,11 @@ pub(crate) async fn create_paste_post(
     State(state): State<PasteRepository>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Json(payload): Json<CreatePaste>,
-) -> (StatusCode, Json<Paste>) {
-    let paste = state.create_paste(payload, addr, Uuid::new_v4()).await.unwrap();
-
-    (StatusCode::CREATED, Json(paste))
+) -> Result<(StatusCode, Json<Paste>), StatusCode> {
+    match state.create_paste(payload, addr, Uuid::new_v4()).await {
+        Ok(paste) => Ok((StatusCode::CREATED, Json(paste))),
+        Err(_) => Err(StatusCode::BAD_REQUEST),
+    }
 }
 
 #[axum_macros::debug_handler]
@@ -213,44 +214,64 @@ pub(crate) async fn create_paste_put(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Path(title): Path<String>,
     content: String,
-) -> (StatusCode, Json<Paste>) {
-    let file_extension = std::path::Path::new(&title).extension().and_then(|ext| ext.to_str()).unwrap_or("");
-    let mime_type = crate::http::mime::FILE_EXTENSION_MIME_TYPE.get(&file_extension).unwrap_or(&"text/plain").to_string();
+) -> Result<(StatusCode, Json<Paste>), StatusCode> {
+    let mime_type = crate::http::mime::FILE_EXTENSION_MIME_TYPE.get(
+        std::path::Path::new(&title).extension().and_then(|ext| ext.to_str()).unwrap_or("")
+    ).unwrap_or(&"text/plain").to_string();
 
     let new_paste = CreatePaste {
         title,
         mime_type,
-
         content,
     };
-    let paste = state.create_paste(new_paste, addr, Uuid::new_v4()).await.unwrap();
 
-    (StatusCode::CREATED, Json(paste))
+    match state.create_paste(new_paste, addr, Uuid::new_v4()).await {
+        Ok(paste) => Ok((StatusCode::CREATED, Json(paste))),
+        Err(_) => Err(StatusCode::BAD_REQUEST),
+    }
 }
 
 #[axum_macros::debug_handler]
 pub(crate) async fn read_paste(
     State(state): State<PasteRepository>,
     Path(paste_id): Path<String>,
-) -> (StatusCode, Html<String>) {
-    let id = Uuid::parse_str(&paste_id).unwrap();
-    let paste = state.read_paste(id).await.unwrap();
+) -> Result<(StatusCode, Html<String>), StatusCode> {
+    let id = Uuid::from_str(&paste_id)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
+    let paste = state.read_paste(id).await
+        .map_err(|e| match e {
+            DatabaseError::NotFound => StatusCode::NOT_FOUND,
+            _ => StatusCode::INTERNAL_SERVER_ERROR,
+        })?;
 
     // WTF is this ugliness... TODO: make this API cleaner
-    let lang = crate::http::prism::PrismLanguage::css_class(crate::http::prism::MIME_PRISM_LANGUAGE.get(&paste.mime_type).unwrap()).await;
+    let lang = crate::http::prism::PrismLanguage::css_class(crate::http::prism::MIME_PRISM_LANGUAGE.get(&paste.mime_type).unwrap_or(&crate::http::prism::PrismLanguage::None)).await;
 
     let mut env = Environment::new();
-    env.add_template("index", include_str!("templates/paste.html.jinja")).unwrap();
-    let tmpl = env.get_template("index").unwrap();
+    env.add_template("index", include_str!("templates/paste.html.jinja"))
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let tmpl = env.get_template("index")
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let resp = tmpl.render(context!(
         assets => "http://127.0.0.1:8080",
         title => paste.title,
         content => paste.content,
         lang => lang,
-    )).unwrap();
+    )).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    (StatusCode::OK, Html(resp))
+    Ok((StatusCode::OK, Html(resp)))
+}
+
+#[axum_macros::debug_handler]
+pub(crate) async fn list_pastes(
+    State(state): State<PasteRepository>,
+) -> Result<(StatusCode, Json<Vec<Paste>>), StatusCode> {
+    // TODO: pagination
+    match state.list_pastes().await {
+        Ok(pastes) => Ok((StatusCode::OK, Json(pastes))),
+        Err(_) => Err(StatusCode::BAD_REQUEST),
+    }
 }
 
 #[axum_macros::debug_handler]
@@ -259,20 +280,27 @@ pub(crate) async fn update_paste(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Path(paste_id): Path<String>,
     Json(payload): Json<UpdatePaste>,
-) -> (StatusCode, Json<Paste>) {
-    let id = Uuid::parse_str(&paste_id).unwrap();
-    let paste = state.update_paste(id, payload, addr, Uuid::new_v4()).await.unwrap();
+) -> Result<(StatusCode, Json<Paste>), StatusCode> {
+    let id = Uuid::from_str(&paste_id)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
 
-    (StatusCode::NO_CONTENT, Json(paste))
+    match state.update_paste(id, payload, addr, Uuid::new_v4()).await {
+        Ok(paste) => Ok((StatusCode::OK, Json(paste))),
+        Err(_) => Err(StatusCode::BAD_REQUEST),
+    }
 }
 
 #[axum_macros::debug_handler]
 pub async fn delete_paste(
     State(state): State<PasteRepository>,
-    Path(paste): Path<String>,
-) -> StatusCode {
-    let paste_id = Uuid::from_str(&paste).unwrap();
-    state.delete_paste(paste_id).await.unwrap();
+    Path(paste_id): Path<String>,
+) -> Result<StatusCode, StatusCode> {
+    let id = Uuid::from_str(&paste_id)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
 
-    StatusCode::NO_CONTENT
+    match state.delete_paste(id).await {
+        Ok(_) => Ok(StatusCode::NO_CONTENT),
+        Err(DatabaseError::NotFound) => Err(StatusCode::NOT_FOUND),
+        Err(_) => Err(StatusCode::BAD_REQUEST),
+    }
 }
