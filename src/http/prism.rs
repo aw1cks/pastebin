@@ -274,6 +274,8 @@ pub(crate) static MIME_PRISM_LANGUAGE: phf::Map<&'static str, PrismLanguage> = p
     "text/yaml" => PrismLanguage::Yaml,
     "text/x-yang" => PrismLanguage::Yang,
     "text/x-zig" => PrismLanguage::Zig,
+
+    "text/plain" => PrismLanguage::None,
 };
 
 // maybe there is a nicer way to do this, but phf won't let the enum value be the key
@@ -411,4 +413,13 @@ impl PrismLanguage {
             PrismLanguage::None => "",
         }
     }
+}
+
+pub(crate) async fn get_css_class(mime_type: String, user_override: Option<String>) -> String {
+    if let Some(override_class) = user_override {
+        return override_class;
+    }
+
+    let lang = MIME_PRISM_LANGUAGE.get(&mime_type).unwrap_or(&PrismLanguage::None);
+    PrismLanguage::css_class(lang).await.to_string()
 }

@@ -167,3 +167,16 @@ pub(crate) static FILE_EXTENSION_MIME_TYPE: phf::Map<&'static str, &'static str>
     "yang" => "text/x-yang",
     "zig" => "text/x-zig",
 };
+
+pub(crate) async fn from_filename(filename: String, user_override: Option<String>) -> String {
+    if let Some(override_mime_type) = user_override {
+        return override_mime_type;
+    }
+
+    let file_extension = std::path::Path::new(&filename).extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("");
+    FILE_EXTENSION_MIME_TYPE.get(file_extension)
+        .unwrap_or(&"text/plain")
+        .to_string()
+}

@@ -4,11 +4,16 @@ use axum::{
     extract::{
         ConnectInfo,
         Path,
-        State
+        Query,
+        State,
     },
     http::StatusCode,
-    Json,
-    response::Html,
+    response::{
+        Html,
+        IntoResponse,
+        Json,
+        Response,
+    },
 };
 // use chrono::NaiveDateTime;
 use minijinja::{Environment, context};
@@ -214,10 +219,7 @@ pub(crate) async fn create_paste_put(
     Path(title): Path<String>,
     content: String,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    let mime_type = crate::http::mime::FILE_EXTENSION_MIME_TYPE.get(
-        std::path::Path::new(&title).extension().and_then(|ext| ext.to_str()).unwrap_or("")
-    ).unwrap_or(&"text/plain").to_string();
-
+    let mime_type = crate::http::mime::from_filename(title.clone(), None).await;
     let new_paste = CreatePaste {
         title,
         mime_type,
@@ -230,23 +232,34 @@ pub(crate) async fn create_paste_put(
     }
 }
 
+#[derive(Deserialize)]
+pub(crate) struct ReadPasteUrlParams {
+    raw: Option<bool>,
+    lang: Option<String>,
+}
+
 #[axum_macros::debug_handler]
 pub(crate) async fn read_paste(
     State(state): State<PasteRepository>,
+    params: Query<ReadPasteUrlParams>,
     Path(paste_id): Path<Uuid>,
-) -> Result<(StatusCode, Html<String>), StatusCode> {
+) -> Result<(StatusCode, Response), StatusCode> {
     let paste = state.read_paste(paste_id).await
         .map_err(|e| match e {
             DatabaseError::NotFound => StatusCode::NOT_FOUND,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         })?;
 
-    // WTF is this ugliness... TODO: make this API cleaner
-    let lang = crate::http::prism::PrismLanguage::css_class(crate::http::prism::MIME_PRISM_LANGUAGE.get(&paste.mime_type).unwrap_or(&crate::http::prism::PrismLanguage::None)).await;
+    if params.raw.unwrap_or(false) {
+        return Ok((StatusCode::OK, paste.content.into_response()));
+    }
+
+    let lang = crate::http::prism::get_css_class(paste.mime_type, params.lang.clone()).await;
 
     let mut env = Environment::new();
     env.add_template("index", include_str!("templates/paste.html.jinja"))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
     let tmpl = env.get_template("index")
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
@@ -257,7 +270,7 @@ pub(crate) async fn read_paste(
         lang => lang,
     )).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    Ok((StatusCode::OK, Html(resp)))
+    Ok((StatusCode::OK, Html(resp).into_response()))
 }
 
 #[axum_macros::debug_handler]
