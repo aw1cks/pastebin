@@ -1,6 +1,5 @@
 use phf::phf_map;
 
-#[derive(Clone)]
 pub(crate) enum PrismLanguage {
     Ada,
     ApacheConf,
@@ -128,6 +127,9 @@ pub(crate) enum PrismLanguage {
     Yaml,
     Yang,
     Zig,
+
+    // No syntax highlighting
+    None,
 }
 
 pub(crate) static MIME_PRISM_LANGUAGE: phf::Map<&'static str, PrismLanguage> = phf_map! {
@@ -147,6 +149,7 @@ pub(crate) static MIME_PRISM_LANGUAGE: phf::Map<&'static str, PrismLanguage> = p
     "application/x-batch" => PrismLanguage::Batch,
     "text/bbcode" => PrismLanguage::BbCode,
     "text/x-bicep" => PrismLanguage::Bicep,
+    "text/x-bison" => PrismLanguage::Bison,
     "text/x-brainfuck" => PrismLanguage::Brainfuck,
     "text/x-c" => PrismLanguage::C,
     "text/x-csrc" => PrismLanguage::C,
@@ -190,6 +193,7 @@ pub(crate) static MIME_PRISM_LANGUAGE: phf::Map<&'static str, PrismLanguage> = p
     "application/graphql" => PrismLanguage::GraphQl,
     "text/x-groovy" => PrismLanguage::Groovy,
     "text/x-haskell" => PrismLanguage::Haskell,
+    "text/x-hcl" => PrismLanguage::Hcl,
     "text/x-hlsl" => PrismLanguage::Hlsl,
     "text/http" => PrismLanguage::Http,
     "text/inf" => PrismLanguage::Ini,
@@ -255,7 +259,7 @@ pub(crate) static MIME_PRISM_LANGUAGE: phf::Map<&'static str, PrismLanguage> = p
     "text/x-sass" => PrismLanguage::Sass,
     "text/x-scss" => PrismLanguage::Scss,
     "text/x-scala" => PrismLanguage::Scala,
-    "text/x-sh-session" => PrismLanguage::Bash,
+    "text/x-sh-session" => PrismLanguage::ShellSession,
     "text/x-smalltalk" => PrismLanguage::Smalltalk,
     "text/x-smarty" => PrismLanguage::Smarty,
     "text/x-sql" => PrismLanguage::Sql,
@@ -403,6 +407,8 @@ impl PrismLanguage {
             PrismLanguage::Yaml => "yaml",
             PrismLanguage::Yang => "yang",
             PrismLanguage::Zig => "zig",
+
+            PrismLanguage::None => "",
         }
     }
 }

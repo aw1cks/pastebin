@@ -6,7 +6,7 @@ pub(crate) mod prism;
 use axum::{
     http::StatusCode,
     Router,
-    routing::{delete, get, get_service, patch, post, put},
+    routing,
 };
 use paste::PasteRepository;
 use sqlx::postgres::PgPoolOptions;
@@ -29,17 +29,17 @@ pub async fn serve() {
     let state = PasteRepository::new(pool);
 
     let app = Router::new()
-        .route("/", get(root))
-        .route("/paste", get(paste::list_pastes).post(paste::create_paste_post))
+        .route("/", routing::get(root))
+        .route("/paste", routing::get(paste::list_pastes).post(paste::create_paste_post))
         .route(
             "/paste/:paste", 
-            put(paste::create_paste_put)
+            routing::put(paste::create_paste_put)
                 .patch(paste::update_paste)
                 .get(paste::read_paste)
                 .delete(paste::delete_paste)
         )
         .with_state(state)
-        .fallback(get_service(ServeDir::new("./assets")))
+        .fallback(routing::get_service(ServeDir::new("./assets")))
     ;
 
     let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, 8080));
