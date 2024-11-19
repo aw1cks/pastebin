@@ -13,7 +13,7 @@ use axum::{
 // use chrono::NaiveDateTime;
 use minijinja::{Environment, context};
 use serde::{Deserialize, Serialize};
-use std::{net::{IpAddr, SocketAddr}, str::FromStr};
+use std::net::{IpAddr, SocketAddr};
 use sqlx::{FromRow, PgPool};
 use ipnetwork::IpNetwork;
 use uuid::Uuid;
@@ -210,7 +210,6 @@ pub(crate) async fn create_paste_post(
 #[axum_macros::debug_handler]
 pub(crate) async fn create_paste_put(
     State(state): State<PasteRepository>,
-
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Path(title): Path<String>,
     content: String,
@@ -234,11 +233,9 @@ pub(crate) async fn create_paste_put(
 #[axum_macros::debug_handler]
 pub(crate) async fn read_paste(
     State(state): State<PasteRepository>,
-    Path(paste_id): Path<String>,
+    Path(paste_id): Path<Uuid>,
 ) -> Result<(StatusCode, Html<String>), StatusCode> {
-    let id = Uuid::from_str(&paste_id)
-        .map_err(|_| StatusCode::BAD_REQUEST)?;
-    let paste = state.read_paste(id).await
+    let paste = state.read_paste(paste_id).await
         .map_err(|e| match e {
             DatabaseError::NotFound => StatusCode::NOT_FOUND,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
@@ -278,13 +275,10 @@ pub(crate) async fn list_pastes(
 pub(crate) async fn update_paste(
     State(state): State<PasteRepository>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    Path(paste_id): Path<String>,
+    Path(paste_id): Path<Uuid>,
     Json(payload): Json<UpdatePaste>,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    let id = Uuid::from_str(&paste_id)
-        .map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    match state.update_paste(id, payload, addr, Uuid::new_v4()).await {
+    match state.update_paste(paste_id, payload, addr, Uuid::new_v4()).await {
         Ok(paste) => Ok((StatusCode::OK, Json(paste))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
@@ -293,12 +287,9 @@ pub(crate) async fn update_paste(
 #[axum_macros::debug_handler]
 pub async fn delete_paste(
     State(state): State<PasteRepository>,
-    Path(paste_id): Path<String>,
+    Path(paste_id): Path<Uuid>,
 ) -> Result<StatusCode, StatusCode> {
-    let id = Uuid::from_str(&paste_id)
-        .map_err(|_| StatusCode::BAD_REQUEST)?;
-
-    match state.delete_paste(id).await {
+    match state.delete_paste(paste_id).await {
         Ok(_) => Ok(StatusCode::NO_CONTENT),
         Err(DatabaseError::NotFound) => Err(StatusCode::NOT_FOUND),
         Err(_) => Err(StatusCode::BAD_REQUEST),
