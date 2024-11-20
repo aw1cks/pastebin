@@ -23,6 +23,13 @@ use sqlx::{FromRow, PgPool};
 use ipnetwork::IpNetwork;
 use uuid::Uuid;
 
+async fn convert_to_ipnetwork(addr: SocketAddr) -> IpNetwork {
+    match addr.ip() {
+        IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32).unwrap(),
+        IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128).unwrap(),
+    }
+}
+
 #[derive(Debug, FromRow, Deserialize, Serialize)]
 pub(crate) struct Paste {
     paste_id: Uuid,
@@ -64,12 +71,14 @@ impl PasteRepository {
         Self { pool }
     }
 
-    pub(crate) async fn create_paste(&self, paste: CreatePaste, addr: SocketAddr, request_id: Uuid) -> Result<Paste, DatabaseError> {
+    pub(crate) async fn create_paste(
+        &self,
+        paste: CreatePaste,
+        addr: SocketAddr,
+        request_id: Uuid
+    ) -> Result<Paste, DatabaseError> {
         // TODO: timestamps
-        let source_ip = match addr.ip() {
-            IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32).unwrap(),
-            IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128).unwrap(),
-        };
+        let source_ip = convert_to_ipnetwork(addr).await;
         let result = Some(sqlx::query_as!(
             Paste,
             r#"
@@ -134,10 +143,7 @@ impl PasteRepository {
 
     pub(crate) async fn update_paste(&self, id: Uuid, paste: UpdatePaste, addr: SocketAddr, request_id: Uuid) -> Result<Paste, DatabaseError> {
         // TODO: timestamps
-        let source_ip = match addr.ip() {
-            IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32).unwrap(),
-            IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128).unwrap(),
-        };
+        let source_ip = convert_to_ipnetwork(addr).await;
 
         let mut query_builder = sqlx::QueryBuilder::new("UPDATE paste SET");
         let mut fields_updated = 0;
