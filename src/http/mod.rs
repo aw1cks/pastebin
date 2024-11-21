@@ -4,7 +4,6 @@ pub(crate) mod paste;
 pub(crate) mod prism;
 
 use axum::{
-    http::StatusCode,
     Router,
     routing,
 };
@@ -14,10 +13,6 @@ use std::env;
 use std::net::{Ipv4Addr, SocketAddr};
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
-
-async fn root() -> (StatusCode, &'static str) {
-    (StatusCode::NOT_FOUND, "404 not found\n")
-}
 
 pub async fn serve() {
     let pg_conn_string = env::var("DATABASE_URL")
@@ -29,7 +24,6 @@ pub async fn serve() {
     let state = PasteRepository::new(pool);
 
     let app = Router::new()
-        .route("/", routing::get(root))
         .route("/paste", routing::get(paste::list_pastes).post(paste::create_paste_post))
         .route(
             "/paste/:paste", 
