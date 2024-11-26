@@ -57,7 +57,7 @@ pub(crate) async fn create_paste_put(
     Path(title): Path<String>,
     content: String,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    let mime_type = crate::http::mime::from_filename(title.clone(), None).await;
+    let mime_type = crate::http::mime::from_filename(title.clone(), None);
     let new_paste = CreatePaste {
         title,
         mime_type,
@@ -102,7 +102,8 @@ pub(crate) async fn read_paste(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let resp = tmpl.render(context!(
-        assets => "http://127.0.0.1:8080",
+        //assets => "http://127.0.0.1:8080",
+        assets => "../assets",
         title => paste.title,
         content => paste.content,
         lang => lang,

@@ -1,6 +1,7 @@
 pub(crate) mod mime;
 pub(crate) mod paste;
 pub(crate) mod prism;
+pub(crate) mod static_assets;
 
 use axum::{
     Router,
@@ -9,13 +10,13 @@ use axum::{
 use crate::db::paste::PasteRepository;
 use std::net::{Ipv4Addr, SocketAddr};
 use tokio::net::TcpListener;
-use tower_http::services::ServeDir;
 
 pub async fn serve() {
     let pool = crate::db::connect().await.unwrap();
     let state = PasteRepository::new(pool);
 
     let app = Router::new()
+        .route("/assets/*file", routing::get(static_assets::static_handler))
         .route("/paste", routing::get(paste::list_pastes).post(paste::create_paste_post))
         .route(
             "/paste/:paste",
@@ -25,7 +26,6 @@ pub async fn serve() {
                 .delete(paste::delete_paste)
         )
         .with_state(state)
-        .fallback(routing::get_service(ServeDir::new("./assets")))
     ;
 
     let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, 8080));

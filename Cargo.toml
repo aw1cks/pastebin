@@ -70,6 +70,9 @@ features = [
   "derive",
 ]
 
+[dependencies.rust-embed]
+version = "8.5.0"
+
 [dependencies.axum]
 version = "0.7.7"
 features = [
@@ -78,15 +81,8 @@ features = [
 ]
 [dependencies.axum-macros]
 version = "0.4.2"
-
 [dependencies.axum_typed_multipart]
 version = "0.13.1"
-
-[dependencies.tower-http]
-version = "0.6.1"
-features = [
-  "fs",
-]
 
 # Templating
 [dependencies.minijinja]

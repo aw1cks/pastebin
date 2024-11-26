@@ -42,6 +42,7 @@ pub(crate) static FILE_EXTENSION_MIME_TYPE: phf::Map<&'static str, &'static str>
     "cbl" => "text/x-cobol",
     "cob" => "text/x-cobol",
     "cpy" => "text/x-cobol",
+    "css" => "text/css",
     "csv" => "text/csv",
     "cue" => "text/x-cue",
     "dart" => "text/x-dart",
@@ -168,7 +169,7 @@ pub(crate) static FILE_EXTENSION_MIME_TYPE: phf::Map<&'static str, &'static str>
     "zig" => "text/x-zig",
 };
 
-pub(crate) async fn from_filename(filename: String, user_override: Option<String>) -> String {
+pub(crate) fn from_filename(filename: String, user_override: Option<String>) -> String {
     if let Some(override_mime_type) = user_override {
         return override_mime_type;
     }
