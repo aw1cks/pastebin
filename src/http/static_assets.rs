@@ -6,6 +6,8 @@ use rust_embed::Embed;
 
 #[derive(Embed)]
 #[folder = "assets"]
+#[include = "*.css"]
+#[include = "*.js"]
 struct Assets;
 
 pub(crate) struct StaticFile<T>(pub T);
@@ -27,7 +29,7 @@ where
     }
 }
 
-pub(crate) async fn static_handler(uri: Uri) -> impl IntoResponse {
+pub(crate) async fn handler(uri: Uri) -> impl IntoResponse {
   let mut path = uri.path().trim_start_matches('/').to_string();
 
   if path.starts_with("assets/") {

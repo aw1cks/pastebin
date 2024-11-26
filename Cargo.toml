@@ -72,6 +72,9 @@ features = [
 
 [dependencies.rust-embed]
 version = "8.5.0"
+features = [
+  "include-exclude",
+]
 
 [dependencies.axum]
 version = "0.7.7"

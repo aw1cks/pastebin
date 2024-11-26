@@ -16,7 +16,7 @@ pub async fn serve() {
     let state = PasteRepository::new(pool);
 
     let app = Router::new()
-        .route("/assets/*file", routing::get(static_assets::static_handler))
+        .route("/assets/*file", routing::get(static_assets::handler))
         .route("/paste", routing::get(paste::list_pastes).post(paste::create_paste_post))
         .route(
             "/paste/:paste",
