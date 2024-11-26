@@ -8,11 +8,11 @@ use axum::{
     routing,
 };
 use crate::db::paste::PasteRepository;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::SocketAddr;
 use tokio::net::TcpListener;
 
-pub async fn serve() {
-    let pool = crate::db::connect().await.unwrap();
+pub async fn serve(conf: crate::config::Cli) {
+    let pool = crate::db::connect(conf.clone()).await.unwrap();
     let state = PasteRepository::new(pool);
 
     let app = Router::new()
@@ -28,8 +28,7 @@ pub async fn serve() {
         .with_state(state)
     ;
 
-    let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, 8080));
-    let listener = TcpListener::bind(addr).await.unwrap();
+    let listener = TcpListener::bind(conf.http_listen_addresss).await.unwrap();
 
     axum::serve(
         listener,

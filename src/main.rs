@@ -1,7 +1,11 @@
+pub(crate) mod config;
 pub(crate) mod db;
 pub(crate) mod http;
 
+use clap::Parser;
+
 #[tokio::main]
 async fn main() {
-    http::serve().await;
+    let cli = config::Cli::parse();
+    http::serve(cli).await;
 }
