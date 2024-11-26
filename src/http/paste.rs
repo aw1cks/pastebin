@@ -1,4 +1,5 @@
-use crate::http::error::DatabaseError;
+use crate::db::error::PasteError;
+use crate::db::paste::{Paste, PasteRepository};
 
 use axum::{
     extract::{
@@ -17,193 +18,24 @@ use axum::{
 };
 // use chrono::NaiveDateTime;
 use minijinja::{Environment, context};
-use serde::{Deserialize, Serialize};
-use std::net::{IpAddr, SocketAddr};
-use sqlx::{FromRow, PgPool};
-use ipnetwork::IpNetwork;
+use serde::Deserialize;
+use std::net::SocketAddr;
 use uuid::Uuid;
-
-async fn convert_to_ipnetwork(addr: SocketAddr) -> IpNetwork {
-    match addr.ip() {
-        IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32).unwrap(),
-        IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128).unwrap(),
-    }
-}
-
-#[derive(Debug, FromRow, Deserialize, Serialize)]
-pub(crate) struct Paste {
-    paste_id: Uuid,
-
-    title: String,
-    mime_type: String,
-    source_ip: IpNetwork,
-    request_id: Uuid,
-
-    // created_at: NaiveDateTime,
-    // updated_at: NaiveDateTime,
-
-    content: String,
-}
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct CreatePaste {
-    title: String,
-    mime_type: String,
+    pub(crate) title: String,
+    pub(crate) mime_type: String,
 
-    content: String,
+    pub(crate) content: String,
 }
 
 #[derive(Deserialize)]
 pub(crate) struct UpdatePaste {
-    title: Option<String>,
-    mime_type: Option<String>,
+    pub(crate) title: Option<String>,
+    pub(crate) mime_type: Option<String>,
 
-    content: Option<String>,
-}
-
-#[derive(Clone)]
-pub(crate) struct PasteRepository {
-    pool: PgPool,
-}
-
-impl PasteRepository {
-    pub(crate) fn new(pool: PgPool) -> Self {
-        Self { pool }
-    }
-
-    pub(crate) async fn create_paste(
-        &self,
-        paste: CreatePaste,
-        addr: SocketAddr,
-        request_id: Uuid
-    ) -> Result<Paste, DatabaseError> {
-        // TODO: timestamps
-        let source_ip = convert_to_ipnetwork(addr).await;
-        let result = Some(sqlx::query_as!(
-            Paste,
-            r#"
-            INSERT INTO paste (title, mime_type, source_ip, request_id, content)
-            VALUES($1, $2, $3, $4, $5)
-            RETURNING paste_id, title, mime_type, source_ip, request_id, content
-            "#,
-            paste.title,
-            paste.mime_type,
-            source_ip,
-            request_id,
-            paste.content
-        )
-        .fetch_one(&self.pool)
-        .await?);
-
-        result.ok_or(DatabaseError::NotFound)
-    }
-
-    pub(crate) async fn read_paste(&self, paste: Uuid) -> Result<Paste, DatabaseError> {
-        let result = sqlx::query_as!(
-            Paste,
-            r#"
-            SELECT
-                paste_id,
-                title,
-                mime_type,
-                source_ip,
-                request_id,
-                content
-            FROM paste
-            WHERE paste_id = $1
-            "#,
-            paste
-        )
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok(result)
-    }
-
-    pub(crate) async fn list_pastes(&self) -> Result<Vec<Paste>, DatabaseError> {
-        let results = sqlx::query_as!(
-            Paste,
-            r#"
-            SELECT
-                paste_id,
-                title,
-                mime_type,
-                source_ip,
-                request_id,
-                content
-            FROM paste
-            ORDER BY pk;
-            "#
-        )
-        .fetch_all(&self.pool)
-        .await?;
-
-        Ok(results)
-    }
-
-    pub(crate) async fn update_paste(&self, id: Uuid, paste: UpdatePaste, addr: SocketAddr, request_id: Uuid) -> Result<Paste, DatabaseError> {
-        // TODO: timestamps
-        let source_ip = convert_to_ipnetwork(addr).await;
-
-        let mut query_builder = sqlx::QueryBuilder::new("UPDATE paste SET");
-        let mut fields_updated = 0;
-        if let Some(title) = paste.title {
-            query_builder.push(" title = ");
-            query_builder.push_bind(title);
-            query_builder.push(",");
-            fields_updated += 1;
-        }
-        if let Some(mime_type) = paste.mime_type {
-            query_builder.push(" mime_type = ");
-            query_builder.push_bind(mime_type);
-            query_builder.push(",");
-            fields_updated += 1;
-        }
-        if let Some(content) = paste.content {
-            query_builder.push(" content = ");
-            query_builder.push_bind(content);
-            query_builder.push(",");
-            fields_updated += 1;
-        }
-        if fields_updated == 0 {
-            return Err(DatabaseError::NullUpdate);
-        }
-
-        query_builder.push(" source_ip = ");
-        query_builder.push_bind(source_ip);
-            query_builder.push(",");
-        query_builder.push(" request_id = ");
-        query_builder.push_bind(request_id);
-
-
-        query_builder.push(" WHERE paste_id = ");
-        query_builder.push_bind(id);
-        query_builder.push(" RETURNING paste_id, title, mime_type, source_ip, request_id, content");
-
-        let result = query_builder.build_query_as::<Paste>()
-        .fetch_one(&self.pool)
-        .await?;
-
-        Ok(result)
-    }
-
-    pub(crate) async fn delete_paste(&self, paste: Uuid) -> Result<(), DatabaseError> {
-        let result = sqlx::query!(
-            r#"
-            DELETE FROM paste
-            WHERE paste_id = $1
-            "#,
-            paste
-        )
-        .execute(&self.pool)
-        .await?;
-
-        if result.rows_affected() == 0 {
-            return Err(DatabaseError::NotFound);
-        }
-
-        Ok(())
-    }
+    pub(crate) content: Option<String>,
 }
 
 #[axum_macros::debug_handler]
@@ -252,7 +84,7 @@ pub(crate) async fn read_paste(
 ) -> Result<(StatusCode, Response), StatusCode> {
     let paste = state.read_paste(paste_id).await
         .map_err(|e| match e {
-            DatabaseError::NotFound => StatusCode::NOT_FOUND,
+            PasteError::NotFound => StatusCode::NOT_FOUND,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         })?;
 
@@ -310,7 +142,7 @@ pub async fn delete_paste(
 ) -> Result<StatusCode, StatusCode> {
     match state.delete_paste(paste_id).await {
         Ok(_) => Ok(StatusCode::NO_CONTENT),
-        Err(DatabaseError::NotFound) => Err(StatusCode::NOT_FOUND),
+        Err(PasteError::NotFound) => Err(StatusCode::NOT_FOUND),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
 }

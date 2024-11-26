@@ -1,4 +1,4 @@
-CREATE TABLE paste (
+CREATE TABLE IF NOT EXISTS paste (
     pk          SERIAL              PRIMARY KEY,
     paste_id    UUID                NOT NULL DEFAULT gen_random_uuid(),
 
@@ -14,5 +14,5 @@ CREATE TABLE paste (
     content     TEXT                NOT NULL
 );
 
-CREATE INDEX idx_pastes_id          ON paste(paste_id);
-CREATE INDEX idx_pastes_source_ip   ON paste(source_ip);
+CREATE INDEX IF NOT EXISTS idx_pastes_id          ON paste(paste_id);
+CREATE INDEX IF NOT EXISTS idx_pastes_source_ip   ON paste(source_ip);

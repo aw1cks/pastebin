@@ -1,4 +1,3 @@
-pub(crate) mod error;
 pub(crate) mod mime;
 pub(crate) mod paste;
 pub(crate) mod prism;
@@ -7,26 +6,19 @@ use axum::{
     Router,
     routing,
 };
-use paste::PasteRepository;
-use sqlx::postgres::PgPoolOptions;
-use std::env;
+use crate::db::paste::PasteRepository;
 use std::net::{Ipv4Addr, SocketAddr};
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
 
 pub async fn serve() {
-    let pg_conn_string = env::var("DATABASE_URL")
-        .unwrap_or("postgres://postgres@localhost/pastebin".to_string());
-    let pool = PgPoolOptions::new()
-        .max_connections(5)
-        .connect(&pg_conn_string)
-        .await.unwrap();
+    let pool = crate::db::connect().await.unwrap();
     let state = PasteRepository::new(pool);
 
     let app = Router::new()
         .route("/paste", routing::get(paste::list_pastes).post(paste::create_paste_post))
         .route(
-            "/paste/:paste", 
+            "/paste/:paste",
             routing::put(paste::create_paste_put)
                 .patch(paste::update_paste)
                 .get(paste::read_paste)
