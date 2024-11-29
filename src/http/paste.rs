@@ -92,7 +92,7 @@ pub(crate) async fn read_paste(
         return Ok((StatusCode::OK, paste.content.into_response()));
     }
 
-    let lang = crate::http::prism::get_css_class(paste.mime_type, params.lang.clone()).await;
+    let lang = crate::http::shiki::get_lang(paste.mime_type, params.lang.clone()).await;
 
     let mut env = Environment::new();
     env.add_template("index", include_str!("templates/paste.html.jinja"))
@@ -107,6 +107,7 @@ pub(crate) async fn read_paste(
         title => paste.title,
         content => paste.content,
         lang => lang,
+        theme => "../assets/theme/oxocarbon-5-dark.json",
     )).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok((StatusCode::OK, Html(resp).into_response()))

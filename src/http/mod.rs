@@ -1,6 +1,6 @@
 pub(crate) mod mime;
 pub(crate) mod paste;
-pub(crate) mod prism;
+pub(crate) mod shiki;
 pub(crate) mod static_assets;
 
 use axum::{

@@ -7,7 +7,9 @@ use rust_embed::Embed;
 #[derive(Embed)]
 #[folder = "assets"]
 #[include = "*.css"]
-#[include = "*.js"]
+#[include = "vendor/*.js"]
+#[include = "vendor/*.ttf"]
+#[include = "theme/*.json"]
 struct Assets;
 
 pub(crate) struct StaticFile<T>(pub T);
