@@ -20,8 +20,10 @@ pub(crate) struct Paste {
 
     pub(crate) title: String,
     pub(crate) mime_type: String,
-    pub(crate) source_ip: IpNetwork,
 
+    #[serde(skip_serializing)]
+    pub(crate) source_ip: IpNetwork,
+    #[serde(skip_serializing)]
     request_id: Uuid,
     // created_at: NaiveDateTime,
     // updated_at: NaiveDateTime,
