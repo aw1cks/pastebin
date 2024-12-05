@@ -25,7 +25,7 @@ use uuid::Uuid;
 #[derive(Debug, Deserialize)]
 pub(crate) struct CreatePaste {
     pub(crate) title: String,
-    pub(crate) mime_type: String,
+    pub(crate) mime_type: Option<String>,
 
     pub(crate) content: String,
 }
@@ -60,7 +60,7 @@ pub(crate) async fn create_paste_put(
     let mime_type = crate::http::mime::from_filename(title.clone(), None);
     let new_paste = CreatePaste {
         title,
-        mime_type,
+        mime_type: Some(mime_type),
         content,
     };
 

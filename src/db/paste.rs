@@ -47,6 +47,7 @@ impl PasteRepository {
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
         let source_ip = convert_to_ipnetwork(addr).await;
+        let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
         let result = Some(sqlx::query_as!(
             Paste,
             r#"
@@ -55,7 +56,7 @@ impl PasteRepository {
             RETURNING paste_id, title, mime_type, source_ip, request_id, content
             "#,
             paste.title,
-            paste.mime_type,
+            mime_type,
             source_ip,
             request_id,
             paste.content
