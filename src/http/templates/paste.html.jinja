@@ -23,6 +23,9 @@
     import { createHighlighter } from '{{ assets }}/vendor/bundle.js';
 
     document.addEventListener('DOMContentLoaded', async () => {
+        // Select all code elements with the shiki-highlight class
+        const codeBlocks = document.querySelectorAll('code.shiki-highlight');
+
         const highlighter = await createHighlighter({
             themes: [],
             langs: ['{{ lang }}']
@@ -36,32 +39,29 @@
           console.error('Error loading JSON:', error);
         }
 
-        // Select all code elements with the shiki-highlight class
-        const codeBlocks = document.querySelectorAll('code.shiki-highlight');
-
         codeBlocks.forEach(codeBlock => {
-            // Get the language from data-lang attribute
-            let lang = codeBlock.dataset.lang;
-            if (lang && lang.startsWith('lang-')) {
-              lang = lang.slice(5);
-            }
-
+            const code = codeBlock.textContent.trim();
+            const config = {
+              lang: codeBlock.dataset.lang, 
+              theme: 'oxocarbon-5'
+            };
             // Generate highlighted HTML
-            const highlightedCode = highlighter.codeToHtml(
-                codeBlock.textContent.trim(), 
-                { lang: (lang || 'javascript'), theme: 'oxocarbon-5' }
-            );
+            const highlightedCode = highlighter.codeToHtml(code, config);
 
             // Replace the original code block with highlighted version
             codeBlock.innerHTML = highlightedCode;
+            codeBlock.parentElement.classList.remove('shiki-loading');
         });
     });
   </script>
 {#-
   Note how this <pre> is not indented & has no extra whitespace,
   this is to prevent adding extra whitespace to the output.
+
+  Also, we add a `shiki-loading` class,
+  which then gets removed with JS later to prevent FOUC.
 #}
-<pre><code class="shiki-highlight" data-lang="{{ lang }}">{{ content }}</code></pre>
+<pre class="shiki-loading"><code class="shiki-highlight" data-lang="{{ lang }}">{{ content }}</code></pre>
     </div>
 </body>
 </html>
