@@ -340,6 +340,8 @@ pub(crate) async fn get_lang(mime_type: String, user_override: Option<String>) -
         return override_class;
     }
 
-    let lang = MIME_PRISM_LANGUAGE.get(&mime_type).unwrap_or(&ShikiLanguage::None);
+    let lang = MIME_PRISM_LANGUAGE
+        .get(&mime_type)
+        .unwrap_or(&ShikiLanguage::None);
     ShikiLanguage::name(lang).await.to_string()
 }

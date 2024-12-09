@@ -31,7 +31,6 @@ pub(crate) struct Paste {
     request_id: Uuid,
     // created_at: NaiveDateTime,
     // updated_at: NaiveDateTime,
-
     pub(crate) content: String,
 }
 
@@ -49,26 +48,28 @@ impl PasteRepository {
         &self,
         paste: crate::http::paste::CreatePaste,
         addr: SocketAddr,
-        request_id: Uuid
+        request_id: Uuid,
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
         let source_ip = convert_to_ipnetwork(addr).await;
         let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
-        let result = Some(sqlx::query_as!(
-            Paste,
-            r#"
+        let result = Some(
+            sqlx::query_as!(
+                Paste,
+                r#"
             INSERT INTO paste (title, mime_type, source_ip, request_id, content)
             VALUES($1, $2, $3, $4, $5)
             RETURNING paste_id, title, mime_type, source_ip, request_id, content
             "#,
-            paste.title,
-            mime_type,
-            source_ip,
-            request_id,
-            paste.content
-        )
-        .fetch_one(&self.pool)
-        .await?);
+                paste.title,
+                mime_type,
+                source_ip,
+                request_id,
+                paste.content
+            )
+            .fetch_one(&self.pool)
+            .await?,
+        );
 
         result.ok_or(PasteError::NotFound)
     }
@@ -116,7 +117,13 @@ impl PasteRepository {
         Ok(results)
     }
 
-    pub(crate) async fn update_paste(&self, id: Uuid, paste: crate::http::paste::UpdatePaste, addr: SocketAddr, request_id: Uuid) -> Result<Paste, PasteError> {
+    pub(crate) async fn update_paste(
+        &self,
+        id: Uuid,
+        paste: crate::http::paste::UpdatePaste,
+        addr: SocketAddr,
+        request_id: Uuid,
+    ) -> Result<Paste, PasteError> {
         // TODO: timestamps
         let source_ip = convert_to_ipnetwork(addr).await;
 
@@ -146,18 +153,18 @@ impl PasteRepository {
 
         query_builder.push(" source_ip = ");
         query_builder.push_bind(source_ip);
-            query_builder.push(",");
+        query_builder.push(",");
         query_builder.push(" request_id = ");
         query_builder.push_bind(request_id);
-
 
         query_builder.push(" WHERE paste_id = ");
         query_builder.push_bind(id);
         query_builder.push(" RETURNING paste_id, title, mime_type, source_ip, request_id, content");
 
-        let result = query_builder.build_query_as::<Paste>()
-        .fetch_one(&self.pool)
-        .await?;
+        let result = query_builder
+            .build_query_as::<Paste>()
+            .fetch_one(&self.pool)
+            .await?;
 
         Ok(result)
     }

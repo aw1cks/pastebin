@@ -9,7 +9,7 @@ pub(crate) enum DatabaseConnectionError {
     Sqlx(#[from] sqlx::Error),
 
     #[error("Cannot run database migrations: {0}")]
-    MigrationFailure(#[from] sqlx::migrate::MigrateError)
+    MigrationFailure(#[from] sqlx::migrate::MigrateError),
 }
 
 #[derive(Debug, Error)]

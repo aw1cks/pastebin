@@ -2,22 +2,12 @@ use crate::db::error::PasteError;
 use crate::db::paste::{Paste, PasteRepository};
 
 use axum::{
-    extract::{
-        ConnectInfo,
-        Path,
-        Query,
-        State,
-    },
+    extract::{ConnectInfo, Path, Query, State},
     http::StatusCode,
-    response::{
-        Html,
-        IntoResponse,
-        Json,
-        Response,
-    },
+    response::{Html, IntoResponse, Json, Response},
 };
 // use chrono::NaiveDateTime;
-use minijinja::{Environment, context};
+use minijinja::{context, Environment};
 use serde::Deserialize;
 use std::net::SocketAddr;
 use uuid::Uuid;
@@ -82,11 +72,10 @@ pub(crate) async fn read_paste(
     params: Query<ReadPasteUrlParams>,
     Path(paste_id): Path<Uuid>,
 ) -> Result<(StatusCode, Response), StatusCode> {
-    let paste = state.read_paste(paste_id).await
-        .map_err(|e| match e {
-            PasteError::NotFound => StatusCode::NOT_FOUND,
-            _ => StatusCode::INTERNAL_SERVER_ERROR,
-        })?;
+    let paste = state.read_paste(paste_id).await.map_err(|e| match e {
+        PasteError::NotFound => StatusCode::NOT_FOUND,
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    })?;
 
     if params.raw.unwrap_or(false) {
         return Ok((StatusCode::OK, paste.content.into_response()));
@@ -98,17 +87,20 @@ pub(crate) async fn read_paste(
     env.add_template("index", include_str!("templates/paste.html.jinja"))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let tmpl = env.get_template("index")
+    let tmpl = env
+        .get_template("index")
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let resp = tmpl.render(context!(
-        //assets => "http://127.0.0.1:8080",
-        assets => "../assets",
-        title => paste.title,
-        content => paste.content,
-        lang => lang,
-        theme => "../assets/theme/oxocarbon-5-dark.json",
-    )).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let resp = tmpl
+        .render(context!(
+            //assets => "http://127.0.0.1:8080",
+            assets => "../assets",
+            title => paste.title,
+            content => paste.content,
+            lang => lang,
+            theme => "../assets/theme/oxocarbon-5-dark.json",
+        ))
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok((StatusCode::OK, Html(resp).into_response()))
 }
@@ -131,7 +123,10 @@ pub(crate) async fn update_paste(
     Path(paste_id): Path<Uuid>,
     Json(payload): Json<UpdatePaste>,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    match state.update_paste(paste_id, payload, addr, Uuid::new_v4()).await {
+    match state
+        .update_paste(paste_id, payload, addr, Uuid::new_v4())
+        .await
+    {
         Ok(paste) => Ok((StatusCode::OK, Json(paste))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }

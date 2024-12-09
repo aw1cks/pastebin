@@ -15,10 +15,10 @@ pub(crate) struct Cli {
 
     /// Database connection string - postgres DSN
     #[arg(
-        env="PASTEBIN_DB_CONNECTION_STRING",
-        default_value="postgres://postgres@localhost/pastebin",
+        env = "PASTEBIN_DB_CONNECTION_STRING",
+        default_value = "postgres://postgres@localhost/pastebin",
         short = 'd',
-        long,
+        long
     )]
     pub(crate) db_connection_string: String,
     /// Database connection timeout
@@ -30,19 +30,15 @@ pub(crate) struct Cli {
     )]
     pub(crate) db_connection_timeout_sec: std::time::Duration,
     /// Database connection pool size
-    #[arg(
-        env="PASTEBIN_DB_CONNECTION_POOL_SIZE",
-        long,
-        default_value="5"
-    )]
+    #[arg(env = "PASTEBIN_DB_CONNECTION_POOL_SIZE", long, default_value = "5")]
     pub(crate) db_connection_pool_size: u32,
 
     /// Listen address to start HTTP server
     #[arg(
-        env="PASTEBIN_HTTP_LISTEN_ADDRESS",
-        short='l',
+        env = "PASTEBIN_HTTP_LISTEN_ADDRESS",
+        short = 'l',
         long,
-        default_value="127.0.0.1:8080"
+        default_value = "127.0.0.1:8080"
     )]
     pub(crate) http_listen_addresss: SocketAddr,
 }

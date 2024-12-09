@@ -153,10 +153,12 @@ pub(crate) fn from_filename(filename: String, user_override: Option<String>) -> 
         return override_mime_type;
     }
 
-    let file_extension = std::path::Path::new(&filename).extension()
+    let file_extension = std::path::Path::new(&filename)
+        .extension()
         .and_then(|ext| ext.to_str())
         .unwrap_or("");
-    FILE_EXTENSION_MIME_TYPE.get(file_extension)
+    FILE_EXTENSION_MIME_TYPE
+        .get(file_extension)
         .unwrap_or(&"text/plain")
         .to_string()
 }

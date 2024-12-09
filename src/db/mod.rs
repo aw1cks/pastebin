@@ -5,7 +5,9 @@ pub(crate) mod paste;
 use error::DatabaseConnectionError;
 use sqlx::postgres::{PgPoolOptions, Postgres};
 
-pub(crate) async fn connect(conf: crate::config::Cli) -> Result<sqlx::Pool<Postgres>, DatabaseConnectionError> {
+pub(crate) async fn connect(
+    conf: crate::config::Cli,
+) -> Result<sqlx::Pool<Postgres>, DatabaseConnectionError> {
     let pool = PgPoolOptions::new()
         .max_connections(conf.db_connection_pool_size)
         .acquire_timeout(conf.db_connection_timeout_sec)
