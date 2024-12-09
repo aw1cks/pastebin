@@ -21,9 +21,13 @@ pub(crate) struct Paste {
     pub(crate) title: String,
     pub(crate) mime_type: String,
 
+    // These are just internal to the DB for audit purpose...
+    // Skip serializing & don't warn that they're unused - we expect that
     #[serde(skip_serializing)]
+    #[allow(dead_code)]
     pub(crate) source_ip: IpNetwork,
     #[serde(skip_serializing)]
+    #[allow(dead_code)]
     request_id: Uuid,
     // created_at: NaiveDateTime,
     // updated_at: NaiveDateTime,
