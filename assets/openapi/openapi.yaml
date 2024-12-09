@@ -1,0 +1,211 @@
+---
+openapi: 3.1.0
+info:
+  title: Paste Service API
+  version: '0.1.0'
+  description: API for managing text pastes with support for creating, reading, updating, and deleting pastes
+# servers:
+#   - url: https://api.example.com/v1
+#     description: Production server
+
+paths:
+  /paste:
+    post:
+      description: Create a new paste
+      operationId: createPastePOST
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/createPaste'
+      responses:
+        '201':
+          description: Paste created successfully
+          content:
+            application/json:
+              $ref: '#/components/schemas/paste'
+        # TODO: exhaustive list of errors
+        '422':
+          description: Bad request
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/error'
+
+  /paste/{filename}:
+    put:
+      summary: Create a new paste
+      description: Upload a new paste with the specified filename
+      operationId: createPastePUT
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Name of the file to be created
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              description: The content of the paste
+      responses:
+        '201':
+          description: Paste created successfully
+          content:
+            application/json:
+              $ref: '#/components/schemas/paste'
+        '400':
+          description: Bad request
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/error'
+
+  /paste/{id}:
+    get:
+      summary: Get paste contents
+      description: Retrieve the contents of a specific paste by ID
+      operationId: getPaste
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the paste to retrieve
+      responses:
+        '200':
+          description: Successful response
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: The content of the paste
+        '400':
+          description: Bad request
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: The error that occured while attempting to read the paste
+        '404':
+          description: Paste not found
+          content:
+            text/plain:
+              schema:
+                type: string
+
+    patch:
+      summary: Update paste contents
+      description: Update an existing paste (Not implemented yet)
+      operationId: updatePaste
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the paste to update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/pasteUpdate'
+      responses:
+        # '200':
+        #   description: Successful response
+        #   content:
+        #     text/plain:
+        #       schema:
+        #         type: string
+        #         description: The content of the paste
+        # '404':
+        #   description: Paste not found
+        #   content:
+        #     text/plain:
+        #       schema:
+        #         type: string
+        '501':
+          description: Not implemented
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Pastes cannot be updated in-place
+
+    delete:
+      summary: Delete a paste
+      description: Delete an existing paste by ID
+      operationId: deletePaste
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the paste to delete
+      responses:
+        '204':
+          description: Paste deleted successfully
+        '404':
+          description: Paste not found
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  schemas:
+    error:
+      type: string
+      description: The error that occured while attempting the request
+
+    paste:
+      type: object
+      properties:
+        paste_id: &paste_id
+          type: uuid
+        title: &title
+          type: string
+          description: The title of the paste (usually the filename)
+        mime_type: &mime_type
+          type: string
+          description: The MIME type of the paste, used for highlighting. Inferred from title extension if not provided
+        content: &content
+          type: string
+          description: The file contents
+
+    createPaste:
+      type: object
+      properties:
+        title:
+          <<: *title
+        mime_type:
+          <<: *mime_type
+        content:
+          <<: *content
+      required:
+        - title
+        - content
+
+    updatePaste:
+      type: object
+      properties:
+        paste_id:
+          <<: *paste_id
+        title:
+          <<: *title
+        mime_type:
+          <<: *mime_type
+        content:
+          <<: *content
+      required:
+        - paste_id
