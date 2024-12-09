@@ -79,7 +79,7 @@ pub(crate) static FILE_EXTENSION_MIME_TYPE: phf::Map<&'static str, &'static str>
     "ini" => "text/inf",
     "java" => "text/x-java",
     "class" => "text/x-java",
-    "js" => "text/javascript",
+    "js" => "application/javascript",
     "json" => "application/json",
     "json5" => "application/json5",
     "jsx" => "text/jsx",

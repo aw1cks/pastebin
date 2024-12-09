@@ -23,8 +23,23 @@ where
 
         match Assets::get(path.as_str()) {
             Some(content) => {
-                let mime = crate::http::mime::from_filename(path, None);
-                ([(header::CONTENT_TYPE, mime)], content.data).into_response()
+                let etag = format!(
+                    "\"{}\"",
+                    content.metadata.sha256_hash()
+                        .iter()
+                        .fold(String::new(), |acc, &b| acc + &format!("{:02x}", b))
+                );
+                (
+                    StatusCode::OK,
+                    [
+                        (header::CONTENT_TYPE, crate::http::mime::from_filename(path, None)),
+                        // TODO: more discretionary caching policy?
+                        (header::CACHE_CONTROL, "public, max-age=31536000, immutable".to_string()),
+                        (header::ETAG, etag),
+                        (header::LAST_MODIFIED, chrono::Utc::now().to_rfc2822().to_string()),
+                    ],
+                    content.data
+                ).into_response()
             },
             None => (StatusCode::NOT_FOUND, "404 Not Found").into_response(),
         }

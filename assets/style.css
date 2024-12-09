@@ -30,14 +30,13 @@ pre {
 /* Hide the content until highlighting complete (prevents FOUC) */
 pre.shiki-loading code {
     visibility: hidden;
-    height: 0;
     opacity: 0;
     overflow: hidden;
 }
 
 /* Fade code in once loaded */
 pre:not(.shiki-loading) code {
-  transition: opacity 0.3s ease-in-out, height 0.3s ease-in-out;
+  transition: opacity 0.5s ease-in-out;
 }
 
 code:not([data-lang]),
