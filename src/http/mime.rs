@@ -143,6 +143,7 @@ pub(crate) static FILE_EXTENSION_MIME_TYPE: phf::Map<&'static str, &'static str>
     "vimrc" => "text/x-vim",
     "vb" => "text/x-vb",
     "vbscript" => "text/x-vb",
+    "woff2" => "font/woff2",
     "yaml" => "text/yaml",
     "yang" => "text/x-yang",
     "zig" => "text/x-zig",

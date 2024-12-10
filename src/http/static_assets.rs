@@ -8,7 +8,7 @@ use rust_embed::Embed;
 #[folder = "assets"]
 #[include = "*.css"]
 #[include = "vendor/*.js"]
-#[include = "vendor/*.ttf"]
+#[include = "vendor/*.woff2"]
 #[include = "theme/*.json"]
 struct Assets;
 
