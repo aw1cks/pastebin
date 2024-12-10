@@ -24,7 +24,10 @@ pre {
   width: 100%;
 
   border-radius: 1px;
-  padding: 1% !important;
+  padding-top: 0.75% !important;
+  padding-bottom: 0.75% !important;
+  padding-left: 0.5% !important;
+  padding-right: 0.5% !important;
   box-sizing: border-box;
   overflow-x: auto;
 }
@@ -44,4 +47,24 @@ pre:not(.shiki-loading) code {
 code:not([data-lang]),
 code[data-lang=""] {
     line-height: 0.7em !important;
+}
+
+/* line numbers */
+code {
+  counter-reset: step;
+  counter-increment: step 0;
+}
+
+code .line::before {
+  content: counter(step);
+  counter-increment: step;
+  width: 1.5rem;
+  margin-right: 1rem;
+  display: inline-block;
+  text-align: right;
+  padding-top: 0.4%;
+  color: #525252;
+  font-family: cascadia-code;
+  font-size: 0.8em;
+  line-height: 0.8em !important;
 }
