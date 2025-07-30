@@ -19,10 +19,7 @@
     </div>
 #}
     <div class="code-container">
-{#-
-  Note how this <pre> is not indented & has no extra whitespace,
-  this is to prevent adding extra whitespace to the output.
-#}
-<pre>{{ content | safe }}</pre>
+      {{ content | safe | indent(6) }}
+    </div>
 </body>
 </html>
