@@ -1,4 +1,5 @@
 use crate::db::error::PasteError;
+use crate::http::inkjet::Themer;
 
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
@@ -7,10 +8,10 @@ use sqlx::{FromRow, PgPool};
 use std::net::{IpAddr, SocketAddr};
 use uuid::Uuid;
 
-async fn convert_to_ipnetwork(addr: SocketAddr) -> IpNetwork {
+async fn convert_to_ipnetwork(addr: SocketAddr) -> Result<IpNetwork, ipnetwork::IpNetworkError> {
     match addr.ip() {
-        IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32).unwrap(),
-        IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128).unwrap(),
+        IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32),
+        IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128),
     }
 }
 
@@ -37,11 +38,15 @@ pub(crate) struct Paste {
 #[derive(Clone)]
 pub(crate) struct PasteRepository {
     pool: PgPool,
+    // UGLY: I've ended up coupling the state to the DB.
+    // We need to fix this. For now, shoving the Inkjet themer in here.
+    pub(crate) themer: Themer,
 }
 
 impl PasteRepository {
-    pub(crate) fn new(pool: PgPool) -> Self {
-        Self { pool }
+    pub(crate) fn new(pool: PgPool) -> Result<Self, Box<dyn std::error::Error>> {
+        let themer = Themer::new()?;
+        Ok(Self { pool, themer })
     }
 
     pub(crate) async fn create_paste(
@@ -51,7 +56,7 @@ impl PasteRepository {
         request_id: Uuid,
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
-        let source_ip = convert_to_ipnetwork(addr).await;
+        let source_ip = convert_to_ipnetwork(addr).await?;
         let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
         let result = Some(
             sqlx::query_as!(
@@ -125,7 +130,7 @@ impl PasteRepository {
         request_id: Uuid,
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
-        let source_ip = convert_to_ipnetwork(addr).await;
+        let source_ip = convert_to_ipnetwork(addr).await?;
 
         let mut query_builder = sqlx::QueryBuilder::new("UPDATE paste SET");
         let mut fields_updated = 0;

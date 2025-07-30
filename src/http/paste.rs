@@ -68,7 +68,7 @@ pub(crate) struct ReadPasteUrlParams {
 
 #[axum_macros::debug_handler]
 pub(crate) async fn read_paste(
-    State(state): State<PasteRepository>,
+    State(mut state): State<PasteRepository>,
     params: Query<ReadPasteUrlParams>,
     Path(paste_id): Path<Uuid>,
 ) -> Result<(StatusCode, Response), StatusCode> {
@@ -81,8 +81,6 @@ pub(crate) async fn read_paste(
         return Ok((StatusCode::OK, paste.content.into_response()));
     }
 
-    let lang = crate::http::shiki::get_lang(paste.mime_type, params.lang.clone()).await;
-
     let mut env = Environment::new();
     env.add_template("index", include_str!("templates/paste.html.jinja"))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -91,14 +89,16 @@ pub(crate) async fn read_paste(
         .get_template("index")
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
+    let content = state
+        .themer
+        .render(&paste.mime_type, &paste.content, params.lang.as_ref().map(|s| s.as_str()))
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
     let resp = tmpl
         .render(context!(
-            //assets => "http://127.0.0.1:8080",
             assets => "../assets",
             title => paste.title,
-            content => paste.content,
-            lang => lang,
-            theme => "../assets/theme/oxocarbon-5-dark.json",
+            content => content,
         ))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 

@@ -1,20 +1,29 @@
 @font-face {
-    font-family: 'cascadia-code';
-    font-style: normal;
-    font-weight: normal;
-    src: url('./vendor/CaskaydiaCoveNerdFont-Regular.woff2') format('woff2');
+  font-family: 'cascadia-code';
+  font-style: normal;
+  font-weight: normal;
+  src: url('./vendor/CaskaydiaCoveNerdFont-Regular.woff2') format('woff2');
 }
 
 * {
-  margin: 0; 
+  margin: 0;
   padding: 0;
 }
 
 body {
-    height: 100%;
-    background-color: #161616;
-    color: #cccccc;
-    font-size: 1.5em;
+  height: 100%;
+  background-color: #161616;
+  color: #cccccc;
+  font-size: 1.5em;
+
+  opacity: 0;
+  animation: fadeIn 0.35s ease-in-out forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
 }
 
 pre {
@@ -24,47 +33,10 @@ pre {
   width: 100%;
 
   border-radius: 1px;
-  padding-top: 0.75% !important;
-  padding-bottom: 0.75% !important;
-  padding-left: 0.5% !important;
-  padding-right: 0.5% !important;
+  padding-top: 1.5% !important;
+  padding-bottom: 1.5% !important;
+  padding-left: 1.5% !important;
+  padding-right: 1.5% !important;
   box-sizing: border-box;
   overflow-x: auto;
-}
-
-/* Hide the content until highlighting complete (prevents FOUC) */
-pre.shiki-loading code {
-    visibility: hidden;
-    opacity: 0;
-    overflow: hidden;
-}
-
-/* Fade code in once loaded */
-pre:not(.shiki-loading) code {
-  transition: opacity 0.5s ease-in-out;
-}
-
-code:not([data-lang]),
-code[data-lang=""] {
-    line-height: 0.7em !important;
-}
-
-/* line numbers */
-code {
-  counter-reset: step;
-  counter-increment: step 0;
-}
-
-code .line::before {
-  content: counter(step);
-  counter-increment: step;
-  width: 1.5rem;
-  margin-right: 1rem;
-  display: inline-block;
-  text-align: right;
-  padding-top: 0.4%;
-  color: #525252;
-  font-family: cascadia-code;
-  font-size: 0.8em;
-  line-height: 0.8em !important;
 }

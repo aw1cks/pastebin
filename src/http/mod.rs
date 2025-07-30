@@ -1,6 +1,6 @@
+pub(crate) mod inkjet;
 pub(crate) mod mime;
 pub(crate) mod paste;
-pub(crate) mod shiki;
 pub(crate) mod static_assets;
 
 use crate::db::paste::PasteRepository;
@@ -9,8 +9,10 @@ use std::net::SocketAddr;
 use tokio::net::TcpListener;
 
 pub async fn serve(conf: crate::config::Cli) {
-    let pool = crate::db::connect(conf.clone()).await.unwrap();
-    let state = PasteRepository::new(pool);
+    let pool = crate::db::connect(conf.clone())
+        .await
+        .expect("Postgres conection failed");
+    let state = PasteRepository::new(pool).expect("Failed to create paste repository");
 
     let app = Router::new()
         .route("/assets/*file", routing::get(static_assets::handler))
@@ -27,12 +29,14 @@ pub async fn serve(conf: crate::config::Cli) {
         )
         .with_state(state);
 
-    let listener = TcpListener::bind(conf.http_listen_addresss).await.unwrap();
+    let listener = TcpListener::bind(conf.http_listen_addresss)
+        .await
+        .expect("Failed to bind to listen address");
 
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
     .await
-    .unwrap();
+    .expect("Failed to start webserver")
 }

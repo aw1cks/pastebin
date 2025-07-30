@@ -19,49 +19,10 @@
     </div>
 #}
     <div class="code-container">
-  <script type="module">
-    import { createHighlighter } from '{{ assets }}/vendor/bundle.js';
-
-    document.addEventListener('DOMContentLoaded', async () => {
-        // Select all code elements with the shiki-highlight class
-        const codeBlocks = document.querySelectorAll('code.shiki-highlight');
-
-        const highlighter = await createHighlighter({
-            themes: [],
-            langs: ['{{ lang }}']
-        });
-
-        try {
-          const response = await fetch('{{ theme }}');
-          const data = await response.json();
-          await highlighter.loadTheme(data);
-        } catch (error) {
-          console.error('Error loading JSON:', error);
-        }
-
-        codeBlocks.forEach(codeBlock => {
-            const code = codeBlock.textContent.trim();
-            const config = {
-              lang: codeBlock.dataset.lang, 
-              theme: 'oxocarbon-5'
-            };
-            // Generate highlighted HTML
-            const highlightedCode = highlighter.codeToHtml(code, config);
-
-            // Replace the original code block with highlighted version
-            codeBlock.innerHTML = highlightedCode;
-            codeBlock.parentElement.classList.remove('shiki-loading');
-        });
-    });
-  </script>
 {#-
   Note how this <pre> is not indented & has no extra whitespace,
   this is to prevent adding extra whitespace to the output.
-
-  Also, we add a `shiki-loading` class,
-  which then gets removed with JS later to prevent FOUC.
 #}
-<pre class="shiki-loading"><code class="shiki-highlight" data-lang="{{ lang }}">{{ content }}</code></pre>
-    </div>
+<pre>{{ content | safe }}</pre>
 </body>
 </html>
