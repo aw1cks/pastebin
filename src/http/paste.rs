@@ -68,7 +68,7 @@ pub(crate) struct ReadPasteUrlParams {
 
 #[axum_macros::debug_handler]
 pub(crate) async fn read_paste(
-    State(mut state): State<PasteRepository>,
+    State(state): State<PasteRepository>,
     params: Query<ReadPasteUrlParams>,
     Path(paste_id): Path<Uuid>,
 ) -> Result<(StatusCode, Response), StatusCode> {
@@ -89,10 +89,13 @@ pub(crate) async fn read_paste(
         .get_template("index")
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let content = state
-        .themer
-        .render(&paste.mime_type, &paste.content, params.lang.as_ref().map(|s| s.as_str()))
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let content = {
+        let mut state = state;
+        state
+            .themer
+            .render(&paste.mime_type, &paste.content, params.lang.as_deref())
+            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    };
 
     let resp = tmpl
         .render(context!(
