@@ -92,7 +92,7 @@ pub(crate) async fn read_paste(
     let content = {
         let mut state = state;
         state
-            .themer
+            .themer()
             .render(&paste.mime_type, &paste.content, params.lang.as_deref())
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
     };

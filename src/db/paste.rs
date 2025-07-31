@@ -40,7 +40,7 @@ pub(crate) struct PasteRepository {
     pool: PgPool,
     // UGLY: I've ended up coupling the state to the DB.
     // We need to fix this. For now, shoving the Inkjet themer in here.
-    pub(crate) themer: Themer,
+    themer: Themer,
 }
 
 impl PasteRepository {
@@ -48,6 +48,7 @@ impl PasteRepository {
         let themer = Themer::new()?;
         Ok(Self { pool, themer })
     }
+
 
     pub(crate) async fn create_paste(
         &self,
@@ -190,5 +191,9 @@ impl PasteRepository {
         }
 
         Ok(())
+    }
+
+    pub(crate) fn themer(&mut self) -> &mut Themer {
+        &mut self.themer
     }
 }
