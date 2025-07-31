@@ -90,9 +90,8 @@ pub(crate) async fn read_paste(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let content = {
-        let mut state = state;
-        state
-            .themer()
+        let mut themer = state.themer().lock().await;
+        themer
             .render(&paste.mime_type, &paste.content, params.lang.as_deref())
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
     };

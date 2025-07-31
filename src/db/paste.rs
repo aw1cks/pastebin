@@ -4,8 +4,10 @@ use crate::http::inkjet::Themer;
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use sqlx::{FromRow, PgPool};
 use std::net::{IpAddr, SocketAddr};
+use tokio::sync::Mutex;
 use uuid::Uuid;
 
 async fn convert_to_ipnetwork(addr: SocketAddr) -> Result<IpNetwork, ipnetwork::IpNetworkError> {
@@ -40,15 +42,18 @@ pub(crate) struct PasteRepository {
     pool: PgPool,
     // UGLY: I've ended up coupling the state to the DB.
     // We need to fix this. For now, shoving the Inkjet themer in here.
-    themer: Themer,
+    themer: Arc<Mutex<Themer>>,
 }
 
 impl PasteRepository {
     pub(crate) fn new(pool: PgPool) -> Result<Self, Box<dyn std::error::Error>> {
-        let themer = Themer::new()?;
+        let themer = Arc::new(Mutex::new(Themer::new()?));
         Ok(Self { pool, themer })
     }
 
+    pub(crate) fn themer(&self) -> &Arc<Mutex<Themer>> {
+        &self.themer
+    }
 
     pub(crate) async fn create_paste(
         &self,
@@ -191,9 +196,5 @@ impl PasteRepository {
         }
 
         Ok(())
-    }
-
-    pub(crate) fn themer(&mut self) -> &mut Themer {
-        &mut self.themer
     }
 }
