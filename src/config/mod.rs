@@ -1,3 +1,7 @@
+// TODO: consider a different library for config parsing e.g. `config`, `figment`
+// TODO: clear precedence between envvars and command line args
+// TODO: documentation for each config option
+// TODO: more thorough validation of config options
 use clap::Parser;
 use std::net::SocketAddr;
 
@@ -40,7 +44,7 @@ pub(crate) struct Cli {
         long,
         default_value = "127.0.0.1:8080"
     )]
-    pub(crate) http_listen_addresss: SocketAddr,
+    pub(crate) http_listen_address: SocketAddr,
 }
 
 fn parse_duration(arg: &str) -> Result<std::time::Duration, std::num::ParseIntError> {

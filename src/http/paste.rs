@@ -1,3 +1,10 @@
+// TODO: structured error response message
+// TODO: log DB errors
+// TODO: paste size limit
+// TODO: rate limiting
+// TODO: CORS
+// TODO: thorough input validation
+// TODO: remove inline UUID generation; this should be handled by the DB code.
 use crate::db::error::PasteError;
 use crate::db::paste::{Paste, PasteRepository};
 
@@ -11,6 +18,33 @@ use minijinja::{context, Environment};
 use serde::Deserialize;
 use std::net::SocketAddr;
 use uuid::Uuid;
+
+// TODO: move concrete implementation into this trait
+/*
+ * pub(crate) trait PasteService {
+ *     async fn create_paste(
+ *         &self,
+ *         paste: CreatePaste,
+ *         addr: SocketAddr,
+ *         id: Uuid,
+ *     ) -> Result<Paste, PasteError>;
+ *     async fn read_paste(&self, paste_id: Uuid) -> Result<Paste, PasteError>;
+ *     async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError>;
+ *     async fn update_paste(
+ *         &self,
+ *         paste_id: Uuid,
+ *         payload: UpdatePaste,
+ *         addr: SocketAddr,
+ *         id: Uuid,
+ *     ) -> Result<Paste, PasteError>;
+ *     async fn delete_paste(&self, paste_id: Uuid) -> Result<(), PasteError>;
+ * }
+ *
+ * impl PasteService for PasteRepository {
+ *     // ...
+ * }
+ *
+ */
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct CreatePaste {
@@ -81,6 +115,8 @@ pub(crate) async fn read_paste(
         return Ok((StatusCode::OK, paste.content.into_response()));
     }
 
+    // TODO: Don't recreate the env and template on every request.
+    // TODO: decouple handlers from templating logic entirely.
     let mut env = Environment::new();
     env.add_template("index", include_str!("templates/paste.html.jinja"))
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -108,6 +144,8 @@ pub(crate) async fn read_paste(
 }
 
 #[axum_macros::debug_handler]
+// TODO: pagination
+// TODO: filtering
 pub(crate) async fn list_pastes(
     State(state): State<PasteRepository>,
 ) -> Result<(StatusCode, Json<Vec<Paste>>), StatusCode> {
@@ -135,7 +173,7 @@ pub(crate) async fn update_paste(
 }
 
 #[axum_macros::debug_handler]
-pub async fn delete_paste(
+pub(crate) async fn delete_paste(
     State(state): State<PasteRepository>,
     Path(paste_id): Path<Uuid>,
 ) -> Result<StatusCode, StatusCode> {

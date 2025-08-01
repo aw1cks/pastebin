@@ -1,3 +1,13 @@
+//TODO: Move all HTML templating logic to its own crate
+//TODO: add logging middleware
+//TODO: input sanitization
+//TODO: add timeouts (server timeout & handle slowloris too)
+//TODO: add OTel tracing
+//TODO: add metrics, healthz, livez, readyz endpoints
+//TODO: auth strategy. Some of these endpoints e.g. PATCH, DELETE should definitely be protected.
+// Maybe adjust rate limits for authenticated users?
+// TODO: API versioning strategy. Maybe use a prefix like /v1/ ?
+// TODO: OpenAPI spec generation. Maybe embed a swagger UI or similar
 pub(crate) mod inkjet;
 pub(crate) mod mime;
 pub(crate) mod paste;
@@ -29,7 +39,7 @@ pub async fn serve(conf: crate::config::Cli) {
         )
         .with_state(state);
 
-    let listener = TcpListener::bind(conf.http_listen_addresss)
+    let listener = TcpListener::bind(conf.http_listen_address)
         .await
         .expect("Failed to bind to listen address");
 

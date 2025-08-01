@@ -1,3 +1,4 @@
+// TODO: proper errors rather than Box<dyn std::error::Error>
 #![allow(dead_code)]
 
 use inkjet::{formatter, theme, Language};

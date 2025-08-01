@@ -1,3 +1,4 @@
+// TODO: More thorough injection prevention
 use crate::db::error::PasteError;
 use crate::http::inkjet::Themer;
 
@@ -42,6 +43,9 @@ pub(crate) struct PasteRepository {
     pool: PgPool,
     // UGLY: I've ended up coupling the state to the DB.
     // We need to fix this. For now, shoving the Inkjet themer in here.
+    // TODO: Remove State<->DB coupling
+    // TODO: Consider if global state is appropriate for the themer
+    // TODO: Consider Arc<RWLock<Themer>> instead of Arc<Mutex<Themer>>
     themer: Arc<Mutex<Themer>>,
 }
 
@@ -138,6 +142,8 @@ impl PasteRepository {
         // TODO: timestamps
         let source_ip = convert_to_ipnetwork(addr).await?;
 
+        // TODO: proper query builder
+        // TODO: use a transaction to ensure atomicity
         let mut query_builder = sqlx::QueryBuilder::new("UPDATE paste SET");
         let mut fields_updated = 0;
         if let Some(title) = paste.title {
