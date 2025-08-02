@@ -2,7 +2,7 @@
 
 TODO
 
-Perhaps use something like [https://docs.rs/utoipa-axum/latest/utoipa_axum/](utoipa_axum) to autogen the OpenAPI spec?
+Perhaps use something like [utopia_axum](https://docs.rs/utoipa-axum/latest/utoipa_axum/) to autogen the OpenAPI spec?
 
 Ideally embed an OpenAPI viewer:
 - [Swagger UI](https://github.com/swagger-api/swagger-ui)
