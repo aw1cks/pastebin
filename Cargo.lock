@@ -1652,7 +1652,7 @@ dependencies = [
  "serde",
  "sqlx",
  "template-fragments",
- "thiserror 1.0.69",
+ "thiserror 2.0.6",
  "tokio",
  "tower",
  "tower-http",
