@@ -47,7 +47,7 @@ features = [
 ]
 
 [dependencies.chrono]
-version = "0.4.38"
+version = "0.4.41"
 
 [dependencies.ipnetwork]
 version = "0.20.0"
@@ -64,7 +64,7 @@ features = [
 version = "0.3.31"
 
 [dependencies.tokio]
-version = "1.41.0"
+version = "1.47.1"
 features = [
   "macros",
   "rt-multi-thread",
@@ -72,27 +72,27 @@ features = [
 ]
 
 [dependencies.serde]
-version = "1.0.214"
+version = "1.0.219"
 features = [
   "derive",
 ]
 
 [dependencies.rust-embed]
-version = "8.5.0"
+version = "8.7.2"
 features = [
   "include-exclude",
 ]
 
 [dependencies.axum]
-version = "0.7.7"
+version = "0.8.4"
 features = [
   "http2",
   "multipart",
 ]
 [dependencies.axum-macros]
-version = "0.4.2"
+version = "0.5.0"
 [dependencies.axum_typed_multipart]
-version = "0.13.1"
+version = "0.16.3"
 
 # Templating
 [dependencies.minijinja]
