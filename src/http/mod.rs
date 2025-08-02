@@ -17,8 +17,24 @@ use crate::db::paste::PasteRepository;
 use axum::{routing, Router};
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
+use tower::ServiceBuilder;
+use tower_http::{
+    trace::{DefaultMakeSpan, DefaultOnRequest, DefaultOnResponse, TraceLayer},
+    timeout::TimeoutLayer,
+    ServiceBuilderExt,
+};
+use tracing::{Level};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 pub async fn serve(conf: crate::config::Cli) {
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "info,tower_http=debug,axum::rejection=trace,sqlx::postgres::notice=warn".into()),
+        )
+        .with(tracing_subscriber::fmt::layer())
+        .init();
+
     let pool = crate::db::connect(conf.clone())
         .await
         .expect("Postgres conection failed");
@@ -37,7 +53,21 @@ pub async fn serve(conf: crate::config::Cli) {
                 .get(paste::read_paste)
                 .delete(paste::delete_paste),
         )
-        .with_state(state);
+        .with_state(state)
+        .layer(
+            ServiceBuilder::new()
+                // Add high level tracing/logging to all requests
+                .layer(
+                    TraceLayer::new_for_http()
+                        .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
+                        .on_request(DefaultOnRequest::new().level(Level::INFO))
+                        .on_response(DefaultOnResponse::new().level(Level::INFO))
+                )
+                // Add timeout
+                .layer(TimeoutLayer::new(std::time::Duration::from_secs(30)))
+                // Add compression
+                .compression()
+        );
 
     let listener = TcpListener::bind(conf.http_listen_address)
         .await
