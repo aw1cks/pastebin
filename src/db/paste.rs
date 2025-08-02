@@ -5,9 +5,9 @@ use crate::http::inkjet::Themer;
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 use sqlx::{FromRow, PgPool};
 use std::net::{IpAddr, SocketAddr};
+use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -90,7 +90,7 @@ impl PasteRepository {
     }
 
     pub(crate) async fn read_paste(&self, paste: Uuid) -> Result<Paste, PasteError> {
-        let result = sqlx::query_as!(
+        sqlx::query_as!(
             Paste,
             r#"
             SELECT
@@ -106,9 +106,8 @@ impl PasteRepository {
             paste
         )
         .fetch_one(&self.pool)
-        .await?;
-
-        Ok(result)
+        .await
+        .map_err(|_| PasteError::NotFound)
     }
 
     pub(crate) async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError> {
