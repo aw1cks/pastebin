@@ -5,6 +5,7 @@ use crate::http::inkjet::Themer;
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
+use sqlx::Postgres;
 use sqlx::{FromRow, PgPool};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
@@ -37,6 +38,49 @@ pub(crate) struct Paste {
     // created_at: NaiveDateTime,
     // updated_at: NaiveDateTime,
     pub(crate) content: String,
+}
+
+struct PasteUpdateQueryBuilder<'a> {
+    fields_present: u8,
+    builder: sqlx::QueryBuilder<'a, Postgres>,
+}
+
+impl<'a> PasteUpdateQueryBuilder<'a> {
+    fn new() -> Self {
+        let query_builder = sqlx::QueryBuilder::new("UPDATE paste SET ");
+        Self {
+            fields_present: 0,
+            builder: query_builder,
+        }
+    }
+    fn maybe_push<T>(&mut self, field: Option<T>, name: &str) -> &mut Self
+    where
+        T: for<'q> sqlx::Encode<'q, sqlx::Postgres> + sqlx::Type<sqlx::Postgres> + Send + 'a,
+    {
+        if let Some(unwrapped) = field {
+            if self.fields_present > 0 {
+                self.builder.push(", ");
+            }
+
+            self.builder.push(format!("{name} = "));
+            self.builder.push_bind(unwrapped);
+
+            self.fields_present += 1;
+        }
+
+        self
+    }
+    fn where_id(&mut self, id: Uuid) -> &mut Self {
+        self.builder.push(" WHERE paste_id = ");
+        self.builder.push_bind(id);
+
+        self
+    }
+    fn returning(&mut self) -> &mut Self {
+        self.builder.push(" RETURNING *");
+
+        self
+    }
 }
 
 #[derive(Clone)]
@@ -111,47 +155,23 @@ impl PasteRepository {
         // TODO: timestamps
         let source_ip = convert_to_ipnetwork(addr).await?;
 
-        // TODO: proper query builder
-        // TODO: use a transaction to ensure atomicity
-        let mut query_builder = sqlx::QueryBuilder::new("UPDATE paste SET");
-        let mut fields_updated = 0;
-        if let Some(title) = paste.title {
-            query_builder.push(" title = ");
-            query_builder.push_bind(title);
-            query_builder.push(",");
-            fields_updated += 1;
-        }
-        if let Some(mime_type) = paste.mime_type {
-            query_builder.push(" mime_type = ");
-            query_builder.push_bind(mime_type);
-            query_builder.push(",");
-            fields_updated += 1;
-        }
-        if let Some(content) = paste.content {
-            query_builder.push(" content = ");
-            query_builder.push_bind(content);
-            query_builder.push(",");
-            fields_updated += 1;
-        }
-        if fields_updated == 0 {
+        let mut query_build = PasteUpdateQueryBuilder::new();
+        let query_build = query_build
+            .maybe_push(paste.title, "title")
+            .maybe_push(paste.mime_type, "mime_type")
+            .maybe_push(paste.content, "content");
+
+        if query_build.fields_present == 0 {
             return Err(PasteError::NullUpdate);
         }
 
-        query_builder.push(" source_ip = ");
-        query_builder.push_bind(source_ip);
-        query_builder.push(",");
-        query_builder.push(" request_id = ");
-        query_builder.push_bind(request_id);
+        let query_build = query_build
+            .maybe_push(Some(source_ip), "source_ip")
+            .maybe_push(Some(request_id), "request_id")
+            .where_id(id)
+            .returning();
 
-        query_builder.push(" WHERE paste_id = ");
-        query_builder.push_bind(id);
-        query_builder.push(" RETURNING paste_id, title, mime_type, source_ip, request_id, content");
-
-        let result = query_builder
-            .build_query_as::<Paste>()
-            .fetch_one(&self.pool)
-            .await?;
-
+        let result = query_build.builder.build_query_as::<Paste>().fetch_one(&self.pool).await?;
         Ok(result)
     }
 
