@@ -2,11 +2,7 @@
 
 Static assets included in the webserver, such as fonts, JavaScript & stylesheets.
 
-## Third-party dependencies
-
-Third-party dependencies are stored under [vendor/].
-
-| Name | Type | URL | Purpose |
-| `prism.js` | JavaScript | [https://prism.org] (?) | Syntax Highlighting |
-
-TODO: use a package manager to pull in the dependencies; this will make it easier for e.g. Dependabot to bump them.
+| Asset | Source | Description |
+|-------|--------|-------------|
+| `style.css` | N/A | Stylesheet for the pastebin web view |
+| `vendor/CaskaydiaCoveNerdFont-Regular.woff2` | [nerd-fonts](https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/CascadiaCode.tar.xz) | Converted to `woff2` |
