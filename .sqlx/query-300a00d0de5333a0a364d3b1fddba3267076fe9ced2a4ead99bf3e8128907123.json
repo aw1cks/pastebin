@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            INSERT INTO paste (title, mime_type, source_ip, request_id, content)\n            VALUES($1, $2, $3, $4, $5)\n            RETURNING paste_id, title, mime_type, source_ip, request_id, content\n            ",
+  "query": "INSERT INTO paste (title, mime_type, source_ip, request_id, content)\nVALUES($1, $2, $3, $4, $5)\nRETURNING paste_id, title, mime_type, source_ip, request_id, content\n",
   "describe": {
     "columns": [
       {
@@ -52,5 +52,5 @@
       false
     ]
   },
-  "hash": "3e5925b0e3c8748fa331ff76003947999fb273de81e5e6e8fc611fb714a60f6f"
+  "hash": "300a00d0de5333a0a364d3b1fddba3267076fe9ced2a4ead99bf3e8128907123"
 }

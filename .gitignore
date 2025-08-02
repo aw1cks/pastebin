@@ -16,3 +16,4 @@ target
 *.html
 *.sql
 !/migrations/*.sql
+!/src/db/*.sql

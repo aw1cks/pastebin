@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT\n                paste_id,\n                title,\n                mime_type,\n                source_ip,\n                request_id,\n                content\n            FROM paste\n            WHERE paste_id = $1\n            ",
+  "query": "SELECT\n    paste_id,\n    title,\n    mime_type,\n    source_ip,\n    request_id,\n    content\nFROM paste\nWHERE paste_id = $1\n",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "3ef29183eaeeefecd9270fbd0223a762bf31d7aa7d70d0a5d491127f8c6f2500"
+  "hash": "8a72116362cb3bf45e8bddad69385beefa11d4a29e91a3b878ce3b3e2c9a25f1"
 }

@@ -11,8 +11,6 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-
-
 // TODO: there has got to be a better way to do this... maybe a trait we can implement?
 async fn convert_to_ipnetwork(addr: SocketAddr) -> Result<IpNetwork, ipnetwork::IpNetworkError> {
     match addr.ip() {
@@ -72,13 +70,9 @@ impl PasteRepository {
         let source_ip = convert_to_ipnetwork(addr).await?;
         let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
         let result = Some(
-            sqlx::query_as!(
+            sqlx::query_file_as!(
                 Paste,
-                r#"
-            INSERT INTO paste (title, mime_type, source_ip, request_id, content)
-            VALUES($1, $2, $3, $4, $5)
-            RETURNING paste_id, title, mime_type, source_ip, request_id, content
-            "#,
+                "src/db/create_paste.sql",
                 paste.title,
                 mime_type,
                 source_ip,
@@ -93,43 +87,16 @@ impl PasteRepository {
     }
 
     pub(crate) async fn read_paste(&self, paste: Uuid) -> Result<Paste, PasteError> {
-        sqlx::query_as!(
-            Paste,
-            r#"
-            SELECT
-                paste_id,
-                title,
-                mime_type,
-                source_ip,
-                request_id,
-                content
-            FROM paste
-            WHERE paste_id = $1
-            "#,
-            paste
-        )
-        .fetch_one(&self.pool)
-        .await
-        .map_err(|_| PasteError::NotFound)
+        sqlx::query_file_as!(Paste, "src/db/read_paste.sql", paste)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|_| PasteError::NotFound)
     }
 
     pub(crate) async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError> {
-        let results = sqlx::query_as!(
-            Paste,
-            r#"
-            SELECT
-                paste_id,
-                title,
-                mime_type,
-                source_ip,
-                request_id,
-                content
-            FROM paste
-            ORDER BY pk;
-            "#
-        )
-        .fetch_all(&self.pool)
-        .await?;
+        let results = sqlx::query_file_as!(Paste, "src/db/list_pastes.sql")
+            .fetch_all(&self.pool)
+            .await?;
 
         Ok(results)
     }
@@ -189,15 +156,9 @@ impl PasteRepository {
     }
 
     pub(crate) async fn delete_paste(&self, paste: Uuid) -> Result<(), PasteError> {
-        let result = sqlx::query!(
-            r#"
-            DELETE FROM paste
-            WHERE paste_id = $1
-            "#,
-            paste
-        )
-        .execute(&self.pool)
-        .await?;
+        let result = sqlx::query_file!("src/db/delete_paste.sql", paste)
+            .execute(&self.pool)
+            .await?;
 
         if result.rows_affected() == 0 {
             return Err(PasteError::NotFound);
