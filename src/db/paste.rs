@@ -11,6 +11,9 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
+
+
+// TODO: there has got to be a better way to do this... maybe a trait we can implement?
 async fn convert_to_ipnetwork(addr: SocketAddr) -> Result<IpNetwork, ipnetwork::IpNetworkError> {
     match addr.ip() {
         IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32),
