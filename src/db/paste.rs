@@ -115,34 +115,50 @@ impl PasteRepository {
         // TODO: timestamps
         let source_ip = convert_to_ipnetwork(addr).await?;
         let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
-        let result = Some(
-            sqlx::query_file_as!(
-                Paste,
-                "src/db/create_paste.sql",
-                paste.title,
-                mime_type,
-                source_ip,
-                request_id,
-                paste.content
-            )
-            .fetch_one(&self.pool)
-            .await?,
-        );
 
-        result.ok_or(PasteError::NotFound)
+        let mut txn = self
+            .pool
+            .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ WRITE")
+            .await?;
+        let result = sqlx::query_file_as!(
+            Paste,
+            "src/db/create_paste.sql",
+            paste.title,
+            mime_type,
+            source_ip,
+            request_id,
+            paste.content
+        )
+        .fetch_one(&mut *txn)
+        .await?;
+        txn.commit().await?;
+
+        Ok(result)
     }
 
     pub(crate) async fn read_paste(&self, paste: Uuid) -> Result<Paste, PasteError> {
-        sqlx::query_file_as!(Paste, "src/db/read_paste.sql", paste)
-            .fetch_one(&self.pool)
+        let mut txn = self
+            .pool
+            .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY")
+            .await?;
+        let result = sqlx::query_file_as!(Paste, "src/db/read_paste.sql", paste)
+            .fetch_one(&mut *txn)
             .await
-            .map_err(|_| PasteError::NotFound)
+            .map_err(|_| PasteError::NotFound);
+        txn.commit().await?;
+
+        result
     }
 
     pub(crate) async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError> {
-        let results = sqlx::query_file_as!(Paste, "src/db/list_pastes.sql")
-            .fetch_all(&self.pool)
+        let mut txn = self
+            .pool
+            .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY")
             .await?;
+        let results = sqlx::query_file_as!(Paste, "src/db/list_pastes.sql")
+            .fetch_all(&mut *txn)
+            .await?;
+        txn.commit().await?;
 
         Ok(results)
     }
@@ -173,14 +189,29 @@ impl PasteRepository {
             .where_id(id)
             .returning();
 
-        let result = query_build.builder.build_query_as::<Paste>().fetch_one(&self.pool).await?;
+        let mut txn = self
+            .pool
+            .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ WRITE")
+            .await?;
+        let result = query_build
+            .builder
+            .build_query_as::<Paste>()
+            .fetch_one(&mut *txn)
+            .await?;
+        txn.commit().await?;
+
         Ok(result)
     }
 
     pub(crate) async fn delete_paste(&self, paste: Uuid) -> Result<(), PasteError> {
-        let result = sqlx::query_file!("src/db/delete_paste.sql", paste)
-            .execute(&self.pool)
+        let mut txn = self
+            .pool
+            .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ WRITE")
             .await?;
+        let result = sqlx::query_file!("src/db/delete_paste.sql", paste)
+            .execute(&mut *txn)
+            .await?;
+        txn.commit().await?;
 
         if result.rows_affected() == 0 {
             return Err(PasteError::NotFound);
