@@ -37,6 +37,8 @@ pub(crate) struct Paste {
     request_id: Uuid,
     // created_at: NaiveDateTime,
     // updated_at: NaiveDateTime,
+    // Showing the content really clutters the response from the UI. Let's omit it.
+    #[serde(skip_serializing)]
     pub(crate) content: String,
 }
 

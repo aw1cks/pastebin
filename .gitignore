@@ -14,6 +14,7 @@ target
 **/mutants.out*/
 
 *.html
+*.json
 *.sql
 !/migrations/*.sql
 !/src/db/*.sql
