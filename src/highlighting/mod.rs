@@ -1,8 +1,18 @@
-// TODO: proper errors rather than Box<dyn std::error::Error>
-#![allow(dead_code)]
-
-use inkjet::{formatter, theme, Language};
+use inkjet::{formatter, theme, InkjetError, Language, ThemeError};
 use phf::phf_map;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub(crate) enum HighlighterError {
+    #[error("Unknown theme")]
+    UnknownTheme,
+
+    #[error("Theming error: {0}")]
+    ThemeError(#[from] ThemeError),
+
+    #[error("Highlighting error: {0}")]
+    Highlighting(#[from] InkjetError),
+}
 
 pub(crate) static MIME_LANG: phf::Map<&'static str, Language> = phf_map! {
     "text/x-ada" => Language::Ada,
@@ -146,7 +156,7 @@ fn get_language(mime_type: &str) -> Language {
 }
 
 pub(crate) struct HighlighterBuilder {
-    theme_provider: Option<Box<dyn Fn() -> Result<theme::Theme, Box<dyn std::error::Error>>>>,
+    theme_provider: Option<Box<dyn Fn() -> Result<theme::Theme, HighlighterError> + 'static>>,
     /*
     line_numbers: bool,
     line_number_start: usize,
@@ -175,42 +185,46 @@ impl Default for HighlighterBuilder {
 
 impl HighlighterBuilder {
     /// Create a new builder with default settings
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::default()
     }
 
     /// Set a custom theme provider function
-    pub fn with_theme<F>(mut self, theme_func: F) -> Self
+    #[allow(dead_code)]
+    pub(crate) fn with_theme<F>(mut self, theme_func: F) -> Self
     where
-        F: Fn() -> Result<theme::Theme, Box<dyn std::error::Error>> + 'static,
+        F: Fn() -> Result<theme::Theme, HighlighterError> + 'static,
     {
         self.theme_provider = Some(Box::new(theme_func));
         self
     }
 
     /// Use a predefined theme
-    pub fn with_theme_name(self, theme_name: String) -> Self {
+    #[allow(dead_code)]
+    pub(crate) fn with_theme_name(self, theme_name: String) -> Self {
         self.with_theme(move || match theme_name.as_str() {
             "kanagawa" => Ok(theme::Theme::from_helix(theme::vendored::KANAGAWA)?),
             "onedark" => Ok(theme::Theme::from_helix(theme::vendored::ONEDARK)?),
             "monokai" => Ok(theme::Theme::from_helix(theme::vendored::MONOKAI)?),
-            _ => Err(format!("Unknown theme: {}", theme_name).into()),
+            _ => Err(HighlighterError::UnknownTheme),
         })
     }
 
     /// Add custom MIME type to language mappings
-    pub fn add_mime_mapping(mut self, mime_type: &'static str, language: Language) -> Self {
+    #[allow(dead_code)]
+    pub(crate) fn add_mime_mapping(mut self, mime_type: &'static str, language: Language) -> Self {
         self.custom_mime_mappings.push((mime_type, language));
         self
     }
 
     /// Add multiple custom MIME mappings at once
-    pub fn add_mime_mappings(mut self, mappings: Vec<(&'static str, Language)>) -> Self {
+    #[allow(dead_code)]
+    pub(crate) fn add_mime_mappings(mut self, mappings: Vec<(&'static str, Language)>) -> Self {
         self.custom_mime_mappings.extend(mappings);
         self
     }
 
-    pub fn build(self) -> Result<Highlighter, Box<dyn std::error::Error>> {
+    pub(crate) fn build(self) -> Result<Highlighter, HighlighterError> {
         let highlighter = inkjet::Highlighter::new();
 
         // Use provided theme or default
@@ -237,11 +251,12 @@ pub(crate) struct Highlighter {
 }
 
 impl Highlighter {
-    pub fn builder() -> HighlighterBuilder {
+    #[allow(dead_code)]
+    pub(crate) fn builder() -> HighlighterBuilder {
         HighlighterBuilder::new()
     }
 
-    pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
+    pub(crate) fn new() -> Result<Self, HighlighterError> {
         HighlighterBuilder::new().build()
     }
 
@@ -258,7 +273,7 @@ impl Highlighter {
         mime_type: &str,
         code: &str,
         lang_token: Option<&str>,
-    ) -> Result<String, Box<dyn std::error::Error>> {
+    ) -> Result<String, HighlighterError> {
         let lang = lang_token.map_or_else(
             || self.get_language(mime_type),
             |val| Language::from_token(val).unwrap_or(Language::Plaintext),
