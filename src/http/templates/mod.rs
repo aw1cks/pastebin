@@ -16,11 +16,11 @@ impl PasteThemedHtml for Paste {
 }
 
 #[derive(Clone)]
-pub(crate) struct TemplateManager<'a> {
-    env: Environment<'a>,
+pub(crate) struct TemplateManager {
+    env: Environment<'static>,
 }
 
-impl<'a> TemplateManager<'a> {
+impl TemplateManager {
     pub(crate) fn new() -> Result<Self, Error> {
         let mut env = Environment::new();
         env.add_template("paste", include_str!("paste.html.jinja"))?;
@@ -37,7 +37,7 @@ pub(crate) trait PasteTemplate {
     ) -> Result<String, Box<dyn std::error::Error>>;
 }
 
-impl<'a> PasteTemplate for TemplateManager<'a> {
+impl PasteTemplate for TemplateManager {
     fn render_paste(
         &self,
         paste: &Paste,

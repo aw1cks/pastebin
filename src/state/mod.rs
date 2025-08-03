@@ -5,7 +5,7 @@ use sqlx::PgPool;
 #[derive(Clone)]
 pub(crate) struct PasteRepository {
     pub(crate) pool: PgPool,
-    pub(crate) tmpl: TemplateManager<'static>,
+    pub(crate) tmpl: TemplateManager,
 }
 
 impl PasteRepository {
