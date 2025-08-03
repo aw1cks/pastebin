@@ -12,6 +12,7 @@ pub(crate) mod inkjet;
 pub(crate) mod mime;
 pub(crate) mod paste;
 pub(crate) mod static_assets;
+pub(crate) mod templates;
 
 use crate::state::PasteRepository;
 

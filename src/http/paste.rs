@@ -6,7 +6,7 @@
 // TODO: thorough input validation
 use crate::db::error::PasteError;
 use crate::db::paste::{Paste, PasteDatabase};
-use crate::http::RequestId;
+use crate::http::{RequestId, templates::PasteTemplate};
 use crate::state::PasteRepository;
 
 use axum::{
@@ -15,7 +15,7 @@ use axum::{
     response::{Html, IntoResponse, Json, Response},
 };
 // use chrono::NaiveDateTime;
-use minijinja::{context, Environment};
+use minijinja::context;
 use serde::Deserialize;
 use std::net::SocketAddr;
 use uuid::Uuid;
@@ -118,16 +118,6 @@ pub(crate) async fn read_paste(
         return Ok((StatusCode::OK, paste.content.into_response()));
     }
 
-    // TODO: Don't recreate the env and template on every request.
-    // TODO: decouple handlers from templating logic entirely.
-    let mut env = Environment::new();
-    env.add_template("index", include_str!("templates/paste.html.jinja"))
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
-    let tmpl = env
-        .get_template("index")
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
     let content = {
         // TODO: proper error handling
         let mut themer = crate::http::inkjet::Themer::new().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -135,14 +125,13 @@ pub(crate) async fn read_paste(
             .render(&paste.mime_type, &paste.content, params.lang.as_deref())
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
     };
+    let resp = state.tmpl.render_paste(context!(
+        assets => "../assets",
+        title => paste.title,
+        content => content,
+    ))
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let resp = tmpl
-        .render(context!(
-            assets => "../assets",
-            title => paste.title,
-            content => content,
-        ))
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok((StatusCode::OK, Html(resp).into_response()))
 }

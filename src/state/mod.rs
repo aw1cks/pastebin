@@ -1,8 +1,11 @@
+use crate::http::templates::TemplateManager;
+
 use sqlx::PgPool;
 
 #[derive(Clone)]
 pub(crate) struct PasteRepository {
     pub(crate) pool: PgPool,
+    pub(crate) tmpl: TemplateManager<'static>,
 }
 
 impl PasteRepository {
@@ -10,6 +13,7 @@ impl PasteRepository {
         let pool = crate::db::connect(conf)
             .await
             .expect("Postgres connection failed");
-        Self { pool }
+        let tmpl = TemplateManager::new().expect("Failed to initialize Jinja template engine");
+        Self { pool, tmpl }
     }
 }
