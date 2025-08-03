@@ -4,9 +4,9 @@
 // TODO: rate limiting
 // TODO: CORS
 // TODO: thorough input validation
-// TODO: remove inline UUID generation; this should be handled by the DB code.
 use crate::db::error::PasteError;
 use crate::db::paste::{Paste, PasteRepository};
+use crate::http::RequestId;
 
 use axum::{
     extract::{ConnectInfo, Path, Query, State},
@@ -66,9 +66,10 @@ pub(crate) struct UpdatePaste {
 pub(crate) async fn create_paste_post(
     State(state): State<PasteRepository>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    request_id: RequestId,
     Json(payload): Json<CreatePaste>,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    match state.create_paste(payload, addr, Uuid::new_v4()).await {
+    match state.create_paste(payload, addr, request_id.as_uuid()).await {
         Ok(paste) => Ok((StatusCode::CREATED, Json(paste))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
@@ -78,6 +79,7 @@ pub(crate) async fn create_paste_post(
 pub(crate) async fn create_paste_put(
     State(state): State<PasteRepository>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    request_id: RequestId,
     Path(title): Path<String>,
     content: String,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
@@ -88,7 +90,7 @@ pub(crate) async fn create_paste_put(
         content,
     };
 
-    match state.create_paste(new_paste, addr, Uuid::new_v4()).await {
+    match state.create_paste(new_paste, addr, request_id.as_uuid()).await {
         Ok(paste) => Ok((StatusCode::CREATED, Json(paste))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
@@ -160,11 +162,12 @@ pub(crate) async fn list_pastes(
 pub(crate) async fn update_paste(
     State(state): State<PasteRepository>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    request_id: RequestId,
     Path(paste_id): Path<Uuid>,
     Json(payload): Json<UpdatePaste>,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
     match state
-        .update_paste(paste_id, payload, addr, Uuid::new_v4())
+        .update_paste(paste_id, payload, addr, request_id.as_uuid())
         .await
     {
         Ok(paste) => Ok((StatusCode::OK, Json(paste))),

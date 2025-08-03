@@ -14,23 +14,68 @@ pub(crate) mod paste;
 pub(crate) mod static_assets;
 
 use crate::db::paste::PasteRepository;
+use axum::extract::FromRequestParts;
+use axum::http::{request::Parts, StatusCode};
 use axum::{routing, Router};
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
 use tower::ServiceBuilder;
 use tower_http::{
-    trace::{DefaultMakeSpan, DefaultOnRequest, DefaultOnResponse, TraceLayer},
     timeout::TimeoutLayer,
+    trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer},
     ServiceBuilderExt,
 };
-use tracing::{Level};
+use tracing::Level;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+#[derive(Debug, Clone)]
+pub(crate) struct RequestId(pub(crate) uuid::Uuid);
+impl RequestId {
+    pub fn new() -> Self {
+        Self(uuid::Uuid::new_v4())
+    }
+
+    pub fn as_uuid(&self) -> uuid::Uuid {
+        self.0
+    }
+}
+
+impl std::fmt::Display for RequestId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl<S> FromRequestParts<S> for RequestId
+where
+    S: Send + Sync,
+{
+    type Rejection = (StatusCode, &'static str);
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        parts
+            .extensions
+            .get::<RequestId>()
+            .cloned()
+            .ok_or((StatusCode::INTERNAL_SERVER_ERROR, "Request ID not found"))
+    }
+}
+
+async fn request_id_middleware(
+    mut request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let request_id = RequestId::new();
+    request.extensions_mut().insert(request_id);
+    next.run(request).await
+}
 
 pub async fn serve(conf: crate::config::Cli) {
     tracing_subscriber::registry()
         .with(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info,tower_http=debug,axum::rejection=trace,sqlx::postgres::notice=warn".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+                "info,tower_http=debug,axum::rejection=trace,sqlx::postgres::notice=warn".into()
+            }),
         )
         .with(tracing_subscriber::fmt::layer())
         .init();
@@ -56,17 +101,33 @@ pub async fn serve(conf: crate::config::Cli) {
         .with_state(state)
         .layer(
             ServiceBuilder::new()
+                .layer(axum::middleware::from_fn(request_id_middleware))
                 // Add high level tracing/logging to all requests
                 .layer(
                     TraceLayer::new_for_http()
-                        .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
+                        .make_span_with(|request: &axum::extract::Request<axum::body::Body>| {
+                            let request_id = request
+                                .extensions()
+                                .get::<RequestId>()
+                                .map(|id| id.to_string())
+                                .unwrap_or_else(|| "unknown".to_string());
+
+                            tracing::span!(
+                                Level::INFO,
+                                "request",
+                                method = tracing::field::display(request.method()),
+                                uri = tracing::field::display(request.uri()),
+                                version = tracing::field::debug(request.version()),
+                                request_id = tracing::field::display(request_id)
+                            )
+                        })
                         .on_request(DefaultOnRequest::new().level(Level::INFO))
-                        .on_response(DefaultOnResponse::new().level(Level::INFO))
+                        .on_response(DefaultOnResponse::new().level(Level::INFO)),
                 )
                 // Add timeout
                 .layer(TimeoutLayer::new(std::time::Duration::from_secs(30)))
                 // Add compression
-                .compression()
+                .compression(),
         );
 
     let listener = TcpListener::bind(conf.http_listen_address)
