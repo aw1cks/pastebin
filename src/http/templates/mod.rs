@@ -1,5 +1,5 @@
 use crate::db::paste::Paste;
-use crate::http::inkjet::Themer;
+use crate::highlighting::Highlighter;
 
 use minijinja::{context, Environment, Error};
 
@@ -9,9 +9,9 @@ trait PasteThemedHtml {
 
 impl PasteThemedHtml for Paste {
     fn render(&self, lang: Option<&str>) -> Result<String, Box<dyn std::error::Error>> {
-        let mut themer = Themer::new()?;
+        let mut highlighter = Highlighter::new()?;
 
-        themer.render(&self.mime_type, &self.content, lang)
+        highlighter.render_as_html(&self.mime_type, &self.content, lang)
     }
 }
 

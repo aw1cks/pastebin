@@ -145,7 +145,7 @@ fn get_language(mime_type: &str) -> Language {
         .unwrap_or(Language::Plaintext)
 }
 
-pub(crate) struct ThemerBuilder {
+pub(crate) struct HighlighterBuilder {
     theme_provider: Option<Box<dyn Fn() -> Result<theme::Theme, Box<dyn std::error::Error>>>>,
     /*
     line_numbers: bool,
@@ -157,7 +157,7 @@ pub(crate) struct ThemerBuilder {
     custom_mime_mappings: Vec<(&'static str, Language)>,
 }
 
-impl Default for ThemerBuilder {
+impl Default for HighlighterBuilder {
     fn default() -> Self {
         Self {
             theme_provider: None,
@@ -173,7 +173,7 @@ impl Default for ThemerBuilder {
     }
 }
 
-impl ThemerBuilder {
+impl HighlighterBuilder {
     /// Create a new builder with default settings
     pub fn new() -> Self {
         Self::default()
@@ -210,7 +210,7 @@ impl ThemerBuilder {
         self
     }
 
-    pub fn build(self) -> Result<Themer, Box<dyn std::error::Error>> {
+    pub fn build(self) -> Result<Highlighter, Box<dyn std::error::Error>> {
         let highlighter = inkjet::Highlighter::new();
 
         // Use provided theme or default
@@ -221,7 +221,7 @@ impl ThemerBuilder {
         };
         let formatter = formatter::ThemedHtml::new(theme);
 
-        Ok(Themer {
+        Ok(Highlighter {
             highlighter,
             formatter,
             custom_mime_mappings: self.custom_mime_mappings,
@@ -230,19 +230,19 @@ impl ThemerBuilder {
 }
 
 #[derive(Clone)]
-pub(crate) struct Themer {
+pub(crate) struct Highlighter {
     highlighter: inkjet::Highlighter,
     formatter: formatter::ThemedHtml,
     custom_mime_mappings: Vec<(&'static str, Language)>,
 }
 
-impl Themer {
-    pub fn builder() -> ThemerBuilder {
-        ThemerBuilder::new()
+impl Highlighter {
+    pub fn builder() -> HighlighterBuilder {
+        HighlighterBuilder::new()
     }
 
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
-        ThemerBuilder::new().build()
+        HighlighterBuilder::new().build()
     }
 
     fn get_language(&self, mime_type: &str) -> Language {
@@ -253,7 +253,7 @@ impl Themer {
             .unwrap_or_else(|| get_language(mime_type))
     }
 
-    pub(crate) fn render(
+    pub(crate) fn render_as_html(
         &mut self,
         mime_type: &str,
         code: &str,

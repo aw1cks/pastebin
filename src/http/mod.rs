@@ -6,7 +6,6 @@
 // Maybe adjust rate limits for authenticated users?
 // TODO: API versioning strategy. Maybe use a prefix like /v1/ ?
 // TODO: OpenAPI spec generation. Maybe embed a swagger UI or similar
-pub(crate) mod inkjet;
 pub(crate) mod mime;
 pub(crate) mod paste;
 pub(crate) mod static_assets;
