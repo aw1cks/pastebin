@@ -1,13 +1,13 @@
 // TODO: More thorough injection prevention
-use crate::state::PasteRepository;
 use crate::db::error::PasteError;
 use crate::db::ToIpNetwork;
+use crate::state::PasteRepository;
 
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
-use sqlx::Postgres;
 use sqlx::FromRow;
+use sqlx::Postgres;
 use std::net::SocketAddr;
 use uuid::Uuid;
 
@@ -115,7 +115,7 @@ impl PasteDatabase for PasteRepository {
             .await?;
         let result = sqlx::query_file_as!(
             Paste,
-            "src/db/create_paste.sql",
+            "src/db/sql/00_create_paste.sql",
             paste.title,
             mime_type,
             source_ip,
@@ -134,7 +134,7 @@ impl PasteDatabase for PasteRepository {
             .pool
             .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY")
             .await?;
-        let result = sqlx::query_file_as!(Paste, "src/db/read_paste.sql", paste)
+        let result = sqlx::query_file_as!(Paste, "src/db/sql/01_read_paste.sql", paste)
             .fetch_one(&mut *txn)
             .await
             .map_err(|_| PasteError::NotFound);
@@ -148,7 +148,7 @@ impl PasteDatabase for PasteRepository {
             .pool
             .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY")
             .await?;
-        let results = sqlx::query_file_as!(Paste, "src/db/list_pastes.sql")
+        let results = sqlx::query_file_as!(Paste, "src/db/sql/02_list_pastes.sql")
             .fetch_all(&mut *txn)
             .await?;
         txn.commit().await?;
@@ -201,7 +201,7 @@ impl PasteDatabase for PasteRepository {
             .pool
             .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ WRITE")
             .await?;
-        let result = sqlx::query_file!("src/db/delete_paste.sql", paste)
+        let result = sqlx::query_file!("src/db/sql/03_delete_paste.sql", paste)
             .execute(&mut *txn)
             .await?;
         txn.commit().await?;

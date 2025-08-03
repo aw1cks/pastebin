@@ -17,4 +17,4 @@ target
 *.json
 *.sql
 !/migrations/*.sql
-!/src/db/*.sql
+!/src/db/sql/*.sql
