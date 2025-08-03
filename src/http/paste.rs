@@ -128,7 +128,8 @@ pub(crate) async fn read_paste(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     let content = {
-        let mut themer = state.themer().lock().await;
+        // TODO: proper error handling
+        let mut themer = crate::http::inkjet::Themer::new().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
         themer
             .render(&paste.mime_type, &paste.content, params.lang.as_deref())
             .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?

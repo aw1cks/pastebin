@@ -1,6 +1,5 @@
 // TODO: More thorough injection prevention
 use crate::db::error::PasteError;
-use crate::http::inkjet::Themer;
 
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
@@ -91,24 +90,15 @@ impl<'a> PasteUpdateQueryBuilder<'a> {
 }
 
 #[derive(Clone)]
+// TODO: Remove State<->DB coupling
+// we should make a separate mod for state and implement the DB layer as a trait
 pub(crate) struct PasteRepository {
     pool: PgPool,
-    // UGLY: I've ended up coupling the state to the DB.
-    // We need to fix this. For now, shoving the Inkjet themer in here.
-    // TODO: Remove State<->DB coupling
-    // TODO: Consider if global state is appropriate for the themer
-    // TODO: Consider Arc<RWLock<Themer>> instead of Arc<Mutex<Themer>>
-    themer: Arc<Mutex<Themer>>,
 }
 
 impl PasteRepository {
     pub(crate) fn new(pool: PgPool) -> Result<Self, Box<dyn std::error::Error>> {
-        let themer = Arc::new(Mutex::new(Themer::new()?));
-        Ok(Self { pool, themer })
-    }
-
-    pub(crate) fn themer(&self) -> &Arc<Mutex<Themer>> {
-        &self.themer
+        Ok(Self { pool })
     }
 
     pub(crate) async fn create_paste(
