@@ -14,7 +14,7 @@ pub(crate) mod paste;
 pub(crate) mod static_assets;
 
 use crate::db::paste::PasteRepository;
-use axum::extract::FromRequestParts;
+use axum::extract::{ConnectInfo, FromRequestParts};
 use axum::http::{request::Parts, StatusCode};
 use axum::{routing, Router};
 use std::net::SocketAddr;
@@ -66,7 +66,16 @@ async fn request_id_middleware(
     next: axum::middleware::Next,
 ) -> axum::response::Response {
     let request_id = RequestId::new();
+
+    let source_ip = request
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|connect_info| connect_info.0.ip())
+        .unwrap_or_else(|| std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED));
+
     request.extensions_mut().insert(request_id);
+    request.extensions_mut().insert(source_ip);
+
     next.run(request).await
 }
 
@@ -112,9 +121,16 @@ pub async fn serve(conf: crate::config::Cli) {
                                 .map(|id| id.to_string())
                                 .unwrap_or_else(|| "unknown".to_string());
 
+                            let source_ip = request
+                                .extensions()
+                                .get::<std::net::IpAddr>()
+                                .map(|ip| ip.to_string())
+                                .unwrap_or_else(|| "unknown".to_string());
+
                             tracing::span!(
                                 Level::INFO,
                                 "request",
+                                source_ip = tracing::field::display(source_ip),
                                 method = tracing::field::display(request.method()),
                                 uri = tracing::field::display(request.uri()),
                                 version = tracing::field::debug(request.version()),
