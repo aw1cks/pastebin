@@ -6,8 +6,8 @@ pub(crate) mod paste;
 use crate::db::error::DatabaseConnectionError;
 
 use ipnetwork::IpNetwork;
-use std::net::SocketAddr;
 use sqlx::postgres::{PgPoolOptions, Postgres};
+use std::net::SocketAddr;
 
 pub(crate) async fn connect(
     conf: crate::config::Cli,

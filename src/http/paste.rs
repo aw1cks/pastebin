@@ -6,7 +6,7 @@
 // TODO: thorough input validation
 use crate::db::error::PasteError;
 use crate::db::paste::{Paste, PasteDatabase};
-use crate::http::{RequestId, templates::PasteTemplate};
+use crate::http::{templates::PasteTemplate, RequestId};
 use crate::state::PasteRepository;
 
 use axum::{
@@ -19,47 +19,12 @@ use serde::Deserialize;
 use std::net::SocketAddr;
 use uuid::Uuid;
 
-// TODO: move concrete implementation into this trait
-/*
- * pub(crate) trait PasteService {
- *     async fn create_paste(
- *         &self,
- *         paste: CreatePaste,
- *         addr: SocketAddr,
- *         id: Uuid,
- *     ) -> Result<Paste, PasteError>;
- *     async fn read_paste(&self, paste_id: Uuid) -> Result<Paste, PasteError>;
- *     async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError>;
- *     async fn update_paste(
- *         &self,
- *         paste_id: Uuid,
- *         payload: UpdatePaste,
- *         addr: SocketAddr,
- *         id: Uuid,
- *     ) -> Result<Paste, PasteError>;
- *     async fn delete_paste(&self, paste_id: Uuid) -> Result<(), PasteError>;
- * }
- *
- * impl PasteService for PasteRepository {
- *     // ...
- * }
- *
- */
-
 #[derive(Debug, Deserialize)]
 pub(crate) struct CreatePaste {
     pub(crate) title: String,
     pub(crate) mime_type: Option<String>,
 
     pub(crate) content: String,
-}
-
-#[derive(Deserialize)]
-pub(crate) struct UpdatePaste {
-    pub(crate) title: Option<String>,
-    pub(crate) mime_type: Option<String>,
-
-    pub(crate) content: Option<String>,
 }
 
 #[axum_macros::debug_handler]
@@ -69,7 +34,10 @@ pub(crate) async fn create_paste_post(
     request_id: RequestId,
     Json(payload): Json<CreatePaste>,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    match state.create_paste(payload, addr, request_id.as_uuid()).await {
+    match state
+        .create_paste(payload, addr, request_id.as_uuid())
+        .await
+    {
         Ok(paste) => Ok((StatusCode::CREATED, Json(paste))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
@@ -90,7 +58,10 @@ pub(crate) async fn create_paste_put(
         content,
     };
 
-    match state.create_paste(new_paste, addr, request_id.as_uuid()).await {
+    match state
+        .create_paste(new_paste, addr, request_id.as_uuid())
+        .await
+    {
         Ok(paste) => Ok((StatusCode::CREATED, Json(paste))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
@@ -117,8 +88,10 @@ pub(crate) async fn read_paste(
         return Ok((StatusCode::OK, paste.content.into_response()));
     }
 
-    let resp = state.tmpl.render_paste(&paste, params.lang.as_deref())
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let resp = state
+        .tmpl
+        .render_paste(&paste, params.lang.as_deref())
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok((StatusCode::OK, Html(resp).into_response()))
 }
@@ -134,6 +107,14 @@ pub(crate) async fn list_pastes(
         Ok(pastes) => Ok((StatusCode::OK, Json(pastes))),
         Err(_) => Err(StatusCode::BAD_REQUEST),
     }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct UpdatePaste {
+    pub(crate) title: Option<String>,
+    pub(crate) mime_type: Option<String>,
+
+    pub(crate) content: Option<String>,
 }
 
 #[axum_macros::debug_handler]

@@ -24,5 +24,5 @@ pub(crate) enum PasteError {
     Sqlx(#[from] sqlx::Error),
 
     #[error("Error parsing IP address: {0}")]
-    Ipnetwork(#[from] ipnetwork::IpNetworkError)
+    Ipnetwork(#[from] ipnetwork::IpNetworkError),
 }
