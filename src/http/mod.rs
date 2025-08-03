@@ -1,5 +1,3 @@
-//TODO: Move all HTML templating logic to its own crate
-//TODO: add logging middleware
 //TODO: input sanitization
 //TODO: add timeouts (server timeout & handle slowloris too)
 //TODO: add OTel tracing
