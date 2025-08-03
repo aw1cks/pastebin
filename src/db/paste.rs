@@ -7,24 +7,26 @@ use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
 use sqlx::Postgres;
 use sqlx::{FromRow, PgPool};
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-// TODO: there has got to be a better way to do this... maybe a trait we can implement?
-async fn convert_to_ipnetwork(addr: SocketAddr) -> Result<IpNetwork, ipnetwork::IpNetworkError> {
-    match addr.ip() {
-        IpAddr::V4(ip) => IpNetwork::new(ip.into(), 32),
-        IpAddr::V6(ip) => IpNetwork::new(ip.into(), 128),
+trait ToIpNetwork {
+    fn to_ip_network(&self) -> IpNetwork;
+}
+
+impl ToIpNetwork for SocketAddr {
+    fn to_ip_network(&self) -> IpNetwork {
+        IpNetwork::from(self.ip())
     }
 }
 
 #[derive(Debug, FromRow, Deserialize, Serialize)]
 pub(crate) struct Paste {
     pub(crate) paste_id: Uuid,
-
     pub(crate) title: String,
+
     pub(crate) mime_type: String,
 
     // These are just internal to the DB for audit purpose...
@@ -32,11 +34,14 @@ pub(crate) struct Paste {
     #[serde(skip_serializing)]
     #[allow(dead_code)]
     pub(crate) source_ip: IpNetwork,
+
     #[serde(skip_serializing)]
     #[allow(dead_code)]
     request_id: Uuid,
+
     // created_at: NaiveDateTime,
     // updated_at: NaiveDateTime,
+
     // Showing the content really clutters the response from the UI. Let's omit it.
     #[serde(skip_serializing)]
     pub(crate) content: String,
@@ -113,7 +118,7 @@ impl PasteRepository {
         request_id: Uuid,
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
-        let source_ip = convert_to_ipnetwork(addr).await?;
+        let source_ip: IpNetwork = addr.to_ip_network();
         let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
 
         let mut txn = self
@@ -171,7 +176,7 @@ impl PasteRepository {
         request_id: Uuid,
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
-        let source_ip = convert_to_ipnetwork(addr).await?;
+        let source_ip: IpNetwork = addr.to_ip_network();
 
         let mut query_build = PasteUpdateQueryBuilder::new();
         let query_build = query_build
