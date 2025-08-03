@@ -3,7 +3,10 @@ pub(crate) mod error;
 pub(crate) mod migrations;
 pub(crate) mod paste;
 
-use error::DatabaseConnectionError;
+use crate::db::error::DatabaseConnectionError;
+
+use ipnetwork::IpNetwork;
+use std::net::SocketAddr;
 use sqlx::postgres::{PgPoolOptions, Postgres};
 
 pub(crate) async fn connect(
@@ -20,4 +23,14 @@ pub(crate) async fn connect(
     migrations::MIGRATOR.run(&pool).await?;
 
     Ok(pool)
+}
+
+trait ToIpNetwork {
+    fn to_ip_network(&self) -> IpNetwork;
+}
+
+impl ToIpNetwork for SocketAddr {
+    fn to_ip_network(&self) -> IpNetwork {
+        IpNetwork::from(self.ip())
+    }
 }

@@ -13,7 +13,8 @@ pub(crate) mod mime;
 pub(crate) mod paste;
 pub(crate) mod static_assets;
 
-use crate::db::paste::PasteRepository;
+use crate::state::PasteRepository;
+
 use axum::extract::{ConnectInfo, FromRequestParts};
 use axum::http::{request::Parts, StatusCode};
 use axum::{routing, Router};
@@ -89,10 +90,7 @@ pub async fn serve(conf: crate::config::Cli) {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let pool = crate::db::connect(conf.clone())
-        .await
-        .expect("Postgres conection failed");
-    let state = PasteRepository::new(pool).expect("Failed to create paste repository");
+    let state = PasteRepository::new(conf.clone()).await;
 
     let app = Router::new()
         .route("/assets/{*file}", routing::get(static_assets::handler))

@@ -2,6 +2,7 @@
 pub(crate) mod config;
 pub(crate) mod db;
 pub(crate) mod http;
+pub(crate) mod state;
 
 use clap::Parser;
 

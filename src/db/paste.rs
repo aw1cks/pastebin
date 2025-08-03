@@ -1,25 +1,15 @@
 // TODO: More thorough injection prevention
+use crate::state::PasteRepository;
 use crate::db::error::PasteError;
+use crate::db::ToIpNetwork;
 
 // use chrono::NaiveDateTime;
 use ipnetwork::IpNetwork;
 use serde::{Deserialize, Serialize};
 use sqlx::Postgres;
-use sqlx::{FromRow, PgPool};
+use sqlx::FromRow;
 use std::net::SocketAddr;
-use std::sync::Arc;
-use tokio::sync::Mutex;
 use uuid::Uuid;
-
-trait ToIpNetwork {
-    fn to_ip_network(&self) -> IpNetwork;
-}
-
-impl ToIpNetwork for SocketAddr {
-    fn to_ip_network(&self) -> IpNetwork {
-        IpNetwork::from(self.ip())
-    }
-}
 
 #[derive(Debug, FromRow, Deserialize, Serialize)]
 pub(crate) struct Paste {
@@ -89,19 +79,27 @@ impl<'a> PasteUpdateQueryBuilder<'a> {
     }
 }
 
-#[derive(Clone)]
-// TODO: Remove State<->DB coupling
-// we should make a separate mod for state and implement the DB layer as a trait
-pub(crate) struct PasteRepository {
-    pool: PgPool,
+pub(crate) trait PasteDatabase {
+    async fn create_paste(
+        &self,
+        paste: crate::http::paste::CreatePaste,
+        addr: SocketAddr,
+        request_id: Uuid,
+    ) -> Result<Paste, PasteError>;
+    async fn read_paste(&self, paste: Uuid) -> Result<Paste, PasteError>;
+    async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError>;
+    async fn update_paste(
+        &self,
+        id: Uuid,
+        paste: crate::http::paste::UpdatePaste,
+        addr: SocketAddr,
+        request_id: Uuid,
+    ) -> Result<Paste, PasteError>;
+    async fn delete_paste(&self, paste: Uuid) -> Result<(), PasteError>;
 }
 
-impl PasteRepository {
-    pub(crate) fn new(pool: PgPool) -> Result<Self, Box<dyn std::error::Error>> {
-        Ok(Self { pool })
-    }
-
-    pub(crate) async fn create_paste(
+impl PasteDatabase for PasteRepository {
+    async fn create_paste(
         &self,
         paste: crate::http::paste::CreatePaste,
         addr: SocketAddr,
@@ -131,7 +129,7 @@ impl PasteRepository {
         Ok(result)
     }
 
-    pub(crate) async fn read_paste(&self, paste: Uuid) -> Result<Paste, PasteError> {
+    async fn read_paste(&self, paste: Uuid) -> Result<Paste, PasteError> {
         let mut txn = self
             .pool
             .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY")
@@ -145,7 +143,7 @@ impl PasteRepository {
         result
     }
 
-    pub(crate) async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError> {
+    async fn list_pastes(&self) -> Result<Vec<Paste>, PasteError> {
         let mut txn = self
             .pool
             .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ ONLY")
@@ -158,7 +156,7 @@ impl PasteRepository {
         Ok(results)
     }
 
-    pub(crate) async fn update_paste(
+    async fn update_paste(
         &self,
         id: Uuid,
         paste: crate::http::paste::UpdatePaste,
@@ -198,7 +196,7 @@ impl PasteRepository {
         Ok(result)
     }
 
-    pub(crate) async fn delete_paste(&self, paste: Uuid) -> Result<(), PasteError> {
+    async fn delete_paste(&self, paste: Uuid) -> Result<(), PasteError> {
         let mut txn = self
             .pool
             .begin_with("BEGIN ISOLATION LEVEL SERIALIZABLE READ WRITE")

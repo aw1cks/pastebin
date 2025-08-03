@@ -5,8 +5,9 @@
 // TODO: CORS
 // TODO: thorough input validation
 use crate::db::error::PasteError;
-use crate::db::paste::{Paste, PasteRepository};
+use crate::db::paste::{Paste, PasteDatabase};
 use crate::http::RequestId;
+use crate::state::PasteRepository;
 
 use axum::{
     extract::{ConnectInfo, Path, Query, State},
