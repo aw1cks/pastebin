@@ -15,7 +15,6 @@ use axum::{
     response::{Html, IntoResponse, Json, Response},
 };
 // use chrono::NaiveDateTime;
-use minijinja::context;
 use serde::Deserialize;
 use std::net::SocketAddr;
 use uuid::Uuid;
@@ -118,20 +117,8 @@ pub(crate) async fn read_paste(
         return Ok((StatusCode::OK, paste.content.into_response()));
     }
 
-    let content = {
-        // TODO: proper error handling
-        let mut themer = crate::http::inkjet::Themer::new().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-        themer
-            .render(&paste.mime_type, &paste.content, params.lang.as_deref())
-            .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
-    };
-    let resp = state.tmpl.render_paste(context!(
-        assets => "../assets",
-        title => paste.title,
-        content => content,
-    ))
+    let resp = state.tmpl.render_paste(&paste, params.lang.as_deref())
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-
 
     Ok((StatusCode::OK, Html(resp).into_response()))
 }

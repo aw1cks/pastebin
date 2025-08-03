@@ -1,4 +1,19 @@
-use minijinja::{value::Value, Environment, Error};
+use crate::db::paste::Paste;
+use crate::http::inkjet::Themer;
+
+use minijinja::{context, Environment, Error};
+
+trait PasteThemedHtml {
+    fn render(&self, lang: Option<&str>) -> Result<String, Box<dyn std::error::Error>>;
+}
+
+impl PasteThemedHtml for Paste {
+    fn render(&self, lang: Option<&str>) -> Result<String, Box<dyn std::error::Error>> {
+        let mut themer = Themer::new()?;
+
+        themer.render(&self.mime_type, &self.content, lang)
+    }
+}
 
 #[derive(Clone)]
 pub(crate) struct TemplateManager<'a> {
@@ -13,13 +28,26 @@ impl<'a> TemplateManager<'a> {
     }
 }
 
+// TODO: proper error types
 pub(crate) trait PasteTemplate {
-    fn render_paste(&self, context: Value) -> Result<String, Error>;
+    fn render_paste(
+        &self,
+        paste: &Paste,
+        lang: Option<&str>,
+    ) -> Result<String, Box<dyn std::error::Error>>;
 }
 
 impl<'a> PasteTemplate for TemplateManager<'a> {
-    fn render_paste(&self, context: Value) -> Result<String, Error> {
+    fn render_paste(
+        &self,
+        paste: &Paste,
+        lang: Option<&str>,
+    ) -> Result<String, Box<dyn std::error::Error>> {
         let tmpl = self.env.get_template("paste")?;
-        tmpl.render(context)
+        Ok(tmpl.render(context!(
+            assets => "../assets",
+            title => paste.title,
+            content => paste.render(lang)?,
+        ))?)
     }
 }
