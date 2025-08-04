@@ -1,9 +1,9 @@
 // TODO: integration testing
-pub(crate) mod config;
-pub(crate) mod db;
-pub(crate) mod highlighting;
-pub(crate) mod http;
-pub(crate) mod state;
+mod config;
+mod db;
+mod highlighting;
+mod http;
+mod state;
 
 use clap::Parser;
 

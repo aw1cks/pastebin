@@ -30,10 +30,12 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 #[derive(Debug, Clone)]
 pub(crate) struct RequestId(pub(crate) uuid::Uuid);
 impl RequestId {
+    // TODO: consider restricting visibility to pub(super) since only used in http module
     pub fn new() -> Self {
         Self(uuid::Uuid::new_v4())
     }
 
+    // TODO: consider restricting visibility to pub(super) since only used in http module
     pub fn as_uuid(&self) -> uuid::Uuid {
         self.0
     }
