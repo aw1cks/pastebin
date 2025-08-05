@@ -36,7 +36,7 @@ where
                     [
                         (
                             header::CONTENT_TYPE,
-                            crate::http::mime::from_filename(path, None),
+                            crate::http::mime::from_filename(&path, None),
                         ),
                         // TODO: more discretionary caching policy?
                         (

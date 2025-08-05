@@ -9,10 +9,14 @@ pub(crate) struct PasteRepository {
 }
 
 impl PasteRepository {
-    pub(crate) async fn new(conf: crate::config::Cli) -> Self {
-        let pool = crate::db::connect(conf)
-            .await
-            .expect("Postgres connection failed");
+    pub(crate) async fn new(conf: &crate::config::Cli) -> Self {
+        let pool = crate::db::connect(
+            &conf.db_connection_string,
+            conf.db_connection_pool_size,
+            conf.db_connection_timeout_sec,
+        )
+        .await
+        .expect("Postgres connection failed");
         let tmpl = TemplateManager::new().expect("Failed to initialize Jinja template engine");
         Self { pool, tmpl }
     }

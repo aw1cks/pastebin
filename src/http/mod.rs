@@ -88,7 +88,7 @@ pub async fn serve(conf: crate::config::Cli) {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let state = PasteRepository::new(conf.clone()).await;
+    let state = PasteRepository::new(&conf).await;
 
     let app = Router::new()
         .route("/assets/{*file}", routing::get(static_assets::handler))

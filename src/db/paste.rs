@@ -107,7 +107,7 @@ impl PasteDatabase for PasteRepository {
     ) -> Result<Paste, PasteError> {
         // TODO: timestamps
         let source_ip: IpNetwork = addr.to_ip_network();
-        let mime_type = crate::http::mime::from_filename(paste.title.clone(), paste.mime_type);
+        let mime_type = crate::http::mime::from_filename(&paste.title, paste.mime_type);
 
         let mut txn = self
             .pool

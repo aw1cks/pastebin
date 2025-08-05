@@ -51,7 +51,7 @@ pub(crate) async fn create_paste_put(
     Path(title): Path<String>,
     content: String,
 ) -> Result<(StatusCode, Json<Paste>), StatusCode> {
-    let mime_type = crate::http::mime::from_filename(title.clone(), None);
+    let mime_type = crate::http::mime::from_filename(&title, None);
     let new_paste = CreatePaste {
         title,
         mime_type: Some(mime_type),
