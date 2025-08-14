@@ -6,6 +6,12 @@ authors = [
 version = "0.1.0"
 edition = "2021"
 
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
+
 [dependencies]
 inkjet = { version = "0.11.1", features = ["all_languages", "html", "theme"] }
 tower = "0.5.2"
