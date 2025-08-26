@@ -102,7 +102,7 @@ version = "0.16.3"
 
 # Templating
 [dependencies.minijinja]
-version = "2.11.0"
+version = "2.12.0"
 
 [dependencies.template-fragments]
 version = "0.2.0"
