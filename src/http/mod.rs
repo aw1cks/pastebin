@@ -20,12 +20,12 @@ use std::net::SocketAddr;
 use tokio::net::TcpListener;
 use tower::ServiceBuilder;
 use tower_http::{
+    limit::RequestBodyLimitLayer,
     timeout::TimeoutLayer,
     trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer},
     ServiceBuilderExt,
 };
 use tracing::Level;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 #[derive(Debug, Clone)]
 pub(crate) struct RequestId(pub(crate) uuid::Uuid);
@@ -81,15 +81,6 @@ async fn request_id_middleware(
 }
 
 pub async fn serve(conf: crate::config::Cli) {
-    tracing_subscriber::registry()
-        .with(
-            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
-                "info,tower_http=debug,axum::rejection=trace,sqlx::postgres::notice=warn".into()
-            }),
-        )
-        .with(tracing_subscriber::fmt::layer())
-        .init();
-
     let state = PasteRepository::new(&conf).await;
 
     let app = Router::new()
@@ -106,6 +97,7 @@ pub async fn serve(conf: crate::config::Cli) {
                 .delete(paste::delete_paste),
         )
         .with_state(state)
+        .layer(RequestBodyLimitLayer::new(conf.paste_max_size_mb * 1024 * 1024))
         .layer(
             ServiceBuilder::new()
                 .layer(axum::middleware::from_fn(request_id_middleware))
