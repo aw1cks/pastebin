@@ -62,7 +62,6 @@
 - [ ] Implement repository pattern consistently
 
 ### Code Quality
-- [ ] Fix clippy warnings (derive Default for HighlighterBuilder)
 - [ ] Restrict visibility of internal methods (RequestId methods)
 - [ ] Configure stricter clippy lints
 - [ ] Add #[deny(warnings)] to main.rs
@@ -128,3 +127,4 @@
 - [x] Database integration with SQLx
 - [x] Static asset serving
 - [x] Release build optimizations
+- [x] Fix clippy warnings (derive Default for HighlighterBuilder)

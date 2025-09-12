@@ -155,6 +155,7 @@ fn get_language(mime_type: &str) -> Language {
         .unwrap_or(Language::Plaintext)
 }
 
+#[derive(Default)]
 pub(crate) struct HighlighterBuilder {
     theme_provider: Option<Box<dyn Fn() -> Result<theme::Theme, HighlighterError> + 'static>>,
     /*
@@ -167,6 +168,7 @@ pub(crate) struct HighlighterBuilder {
     custom_mime_mappings: Vec<(&'static str, Language)>,
 }
 
+/*
 impl Default for HighlighterBuilder {
     fn default() -> Self {
         Self {
@@ -182,6 +184,7 @@ impl Default for HighlighterBuilder {
         }
     }
 }
+*/
 
 impl HighlighterBuilder {
     /// Create a new builder with default settings
